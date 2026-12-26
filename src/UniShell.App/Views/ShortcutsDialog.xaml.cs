@@ -1,0 +1,46 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using UniShell.App.Services;
+
+namespace UniShell.App.Views;
+
+public sealed partial class ShortcutsDialog : ContentDialog
+{
+    public ShortcutsDialog()
+    {
+        InitializeComponent();
+
+        DialogTitleText.Text = AppStrings.ShortcutsTitle;
+        CloseButtonText = AppStrings.Close;
+        AutomationProperties.SetName(ModalCloseButton, AppStrings.Close);
+
+        CatTabsText.Text = AppStrings.ShortcutsCatTabs;
+        CatToolsText.Text = AppStrings.ShortcutsCatTools;
+        CatUninoText.Text = AppStrings.ShortcutsCatUnino;
+
+        DescNewTab.Text = AppStrings.T("បើកផ្ទាំង Terminal ថ្មី", "New terminal tab");
+        DescCloseTab.Text = AppStrings.T("បិទផ្ទាំងបច្ចុប្បន្ន", "Close active tab");
+        DescSwitchTab.Text = AppStrings.T("ប្តូរទៅផ្ទាំងបន្ទាប់ (Shift ថយក្រោយ)", "Switch to next tab (Shift for previous)");
+        DescGrid.Text = AppStrings.T("បើកក្រឡា Terminal ច្រើន (ជួរដេក × ជួរឈរ)", "Open Multi-Terminal Grid (Rows × Cols)");
+        DescSplit.Text = AppStrings.T("បំបែករហ័ស 1×2 (ជួរឈរ) / 2×1 (ជួរដេក)", "Quick split 1×2 (columns) / 2×1 (rows)");
+        DescPresetGrid.Text = AppStrings.T("ប្តូរក្រឡាទៅ 1×1 / 2×2", "Switch grid to 1×1 / 2×2");
+        DescToggleHints.Text = AppStrings.T("បង្ហាញ / លាក់របារជំនួយផ្លូវកាត់ខាងក្រោម", "Show / hide bottom shortcut hints bar");
+
+        DescCopyPaste.Text = AppStrings.T("ចម្លង / បិទភ្ជាប់អត្ថបទ UTF-8 និងខ្មែរ", "Copy selection / Paste UTF-8 & Khmer");
+        DescZoom.Text = AppStrings.T("ពង្រីក / បង្រួម / កំណត់ទំហំអក្សរដើម (15px)", "Zoom font in / out / reset (15px)");
+        DescUnino.Text = AppStrings.T("បើកកម្មវិធីកែអត្ថបទ unino (គាំទ្រភាសាខ្មែរ)", "Launch unino editor (Khmer Unicode ready)");
+        DescSettings.Text = AppStrings.T("បើកការកំណត់ UniShell", "Open UniShell Settings");
+        DescShortcuts.Text = AppStrings.T("បង្ហាញបញ្ជីផ្លូវកាត់ក្តារចុចនេះ", "Show this Shortcuts dialog");
+
+        DescUninoSave.Text = AppStrings.T("រក្សាទុកឯកសារ (Save As / Quick Save UTF-8)", "Write Out (Save As) / Quick Save UTF-8");
+        DescUninoExit.Text = AppStrings.T("ចាកចេញពី unino / ជំនួយ", "Exit unino / Help");
+        DescUninoCut.Text = AppStrings.T("កាត់បន្ទាត់ / បិទភ្ជាប់បន្ទាត់", "Cut line / Paste line");
+        DescUninoSearch.Text = AppStrings.T("ស្វែងរកអត្ថបទខ្មែរ-អង់គ្លេស / Undo & Redo", "Search Khmer/English / Undo & Redo");
+    }
+
+    private void ModalCloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        Hide();
+    }
+}

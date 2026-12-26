@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "gallery-control-samples": {
+      "commit": "4b8855ba14c7c971feefae91abd5d2c86dfd9b5e",
+      "computedHash": "cb26427db3a1f8f31555d508dcf87230336d9f9f06e0eff9472c5612bcdc2bcd",
+      "skillPath": ".github/skills/gallery-control-samples/SKILL.md",
+      "source": "microsoft/WinUI-Gallery",
+      "sourceType": "github"
+    },
+    "pr-accessibility": {
+      "commit": "be7266c4da3c68829a46ae59183f7e2667b75e71",
+      "computedHash": "279e5d8203ada6fde83ee932fb73b76047965b0868098f05927e3370163b56d5",
+      "skillPath": ".github/skills/pr-accessibility/SKILL.md",
+      "source": "microsoft/intelligent-terminal",
+      "sourceType": "github"
+    },
+    "ui-tests-local-vm": {
+      "commit": "22ea44f880ac3d029b34fdf1a5d8bc9ece492ed4",
+      "computedHash": "9ce047ef3f276071a4608c4683e6b1bc08cdd6b5aeb5d7ecd0e0b53561189608",
+      "skillPath": ".github/skills/ui-tests-local-vm/SKILL.md",
+      "source": "microsoft/PowerToys",
+      "sourceType": "github"
+    },
+    "winui-app": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "9432aff0900c439e989f1d33e09f484a705a7843efde52963238ef85113fedfe",
+      "skillPath": "skills/.curated/winui-app/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "wpf-to-winui3-migration": {
+      "commit": "22ea44f880ac3d029b34fdf1a5d8bc9ece492ed4",
+      "computedHash": "4e5a6490a59fe31d5dea37f1d241cc15c521f260c3cbfe262e889d9b71f849d7",
+      "skillPath": ".github/skills/wpf-to-winui3-migration/SKILL.md",
+      "source": "microsoft/PowerToys",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

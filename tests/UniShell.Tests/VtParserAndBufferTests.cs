@@ -1,0 +1,56 @@
+using UniShell.Core.Terminal;
+using Xunit;
+
+namespace UniShell.Tests;
+
+public sealed class VtParserAndBufferTests
+{
+    [Fact]
+    public void Feed_KhmerWithTrueColorSgr_PreservesClustersAndColors()
+    {
+        var buffer = new TerminalBuffer(columns: 80, rows: 10);
+        var parser = new VtParser(buffer);
+
+        parser.Feed("\x1b[38;2;235;189;88mសួស្តីកម្ពុជា\x1b[0m");
+
+        Assert.Equal("សួស្តីកម្ពុជា", buffer.GetLineText(0));
+
+        var snapshot = buffer.CreateSnapshot();
+        var firstRun = snapshot.RowRuns[0][0];
+        Assert.True(firstRun.ContainsComplexScript);
+        Assert.Equal(TerminalColor.FromRgb(235, 189, 88), firstRun.Attributes.Foreground);
+    }
+
+    [Fact]
+    public void Feed_OscTitleAndWorkingDirectory_UpdatesBufferMetadata()
+    {
+        var buffer = new TerminalBuffer(80, 10);
+        var parser = new VtParser(buffer);
+
+        string? observedTitle = null;
+        string? observedCwd = null;
+        buffer.TitleChanged += t => observedTitle = t;
+        buffer.WorkingDirectoryChanged += d => observedCwd = d;
+
+        parser.Feed("\x1b]0;UniShell — ខ្មែរ\x07");
+        parser.Feed("\x1b]9;9;C:\\Projects\\UniShell\x1b\\");
+
+        Assert.Equal("UniShell — ខ្មែរ", observedTitle);
+        Assert.Equal("C:\\Projects\\UniShell", observedCwd);
+    }
+
+    [Fact]
+    public void Feed_AlternateScreenBuffer_RestoresPrimaryContent()
+    {
+        var buffer = new TerminalBuffer(40, 5);
+        var parser = new VtParser(buffer);
+
+        parser.Feed("Primary ខ្មែរ");
+        parser.Feed("\x1b[?1049h");
+        parser.Feed("Alt Screen");
+        Assert.Equal("Alt Screen", buffer.GetLineText(0));
+
+        parser.Feed("\x1b[?1049l");
+        Assert.Equal("Primary ខ្មែរ", buffer.GetLineText(0));
+    }
+}

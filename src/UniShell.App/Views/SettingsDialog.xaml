@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="UniShell.App.Views.SettingsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    CornerRadius="16"
+    PrimaryButtonText="អនុវត្ត"
+    CloseButtonText="បោះបង់"
+    DefaultButton="Primary">
+
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">760</x:Double>
+        <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
+    </ContentDialog.Resources>
+
+    <ContentDialog.Title>
+        <Grid HorizontalAlignment="Stretch" MinWidth="640">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="DialogTitleText"
+                       Text="ការកំណត់ UniShell"
+                       FontSize="20"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+            <Button x:Name="ModalCloseButton"
+                    Grid.Column="1"
+                    Click="ModalCloseButton_Click"
+                    CornerRadius="8"
+                    Padding="8,6"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="បិទ (Close)">
+                <FontIcon Glyph="&#xE8BB;" FontSize="12" />
+            </Button>
+        </Grid>
+    </ContentDialog.Title>
+
+    <Grid Width="650" Height="460" ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="180" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Navigation Sidebar -->
+        <Border Grid.Column="0"
+                CornerRadius="12"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                Padding="6">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <ListView x:Name="SidebarNav"
+                          Grid.Row="0"
+                          SelectionMode="Single"
+                          SelectedIndex="0"
+                          SelectionChanged="SidebarNav_SelectionChanged">
+                    <ListViewItem Tag="appearance">
+                        <StackPanel Orientation="Horizontal" Spacing="10" Padding="4,6">
+                            <FontIcon Glyph="&#xE790;" FontSize="15" />
+                            <TextBlock x:Name="NavAppearanceText" Text="រូបរាង" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem Tag="fonts">
+                        <StackPanel Orientation="Horizontal" Spacing="10" Padding="4,6">
+                            <FontIcon Glyph="&#xE8D2;" FontSize="15" />
+                            <TextBlock x:Name="NavFontsText" Text="ពុម្ពអក្សរ និងខ្មែរ" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem Tag="ohmyposh">
+                        <StackPanel Orientation="Horizontal" Spacing="10" Padding="4,6">
+                            <FontIcon Glyph="&#xE756;" FontSize="15" />
+                            <TextBlock x:Name="NavOhMyPoshText" Text="Oh My Posh" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem Tag="unino">
+                        <StackPanel Orientation="Horizontal" Spacing="10" Padding="4,6">
+                            <FontIcon Glyph="&#xE70F;" FontSize="15" />
+                            <TextBlock x:Name="NavUninoText" Text="កម្មវិធី UniNo" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem Tag="about">
+                        <StackPanel Orientation="Horizontal" Spacing="10" Padding="4,6">
+                            <FontIcon Glyph="&#xE946;" FontSize="15" />
+                            <TextBlock x:Name="NavAboutText" Text="អំពីកម្មវិធី" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListViewItem>
+                </ListView>
+
+                <!-- Quick Language Switcher in Settings Sidebar Footer -->
+                <Button x:Name="SidebarLanguageButton"
+                        Grid.Row="1"
+                        HorizontalAlignment="Stretch"
+                        Margin="4,6,4,2"
+                        Click="SidebarLanguageButton_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <FontIcon Glyph="&#xF2B7;" FontSize="13" />
+                        <TextBlock x:Name="SidebarLanguageText" Text="ភាសា៖ ខ្មែរ" FontSize="12" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Right Settings Content Area -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <Grid Padding="0,2,10,4">
+
+                <!-- Section 1: Appearance -->
+                <StackPanel x:Name="AppearanceSection" Spacing="12" Visibility="Visible">
+                    <TextBlock x:Name="SectionAppearanceHeader" Text="រូបរាង និងពណ៌" FontSize="16" FontWeight="SemiBold" />
+
+                    <ComboBox x:Name="LanguageCombo" Header="ភាសាកម្មវិធី (Language)" HorizontalAlignment="Stretch"
+                              SelectionChanged="LanguageCombo_SelectionChanged" />
+
+                    <ComboBox x:Name="AppThemeCombo" Header="ផ្ទៃកម្មវិធី (WinUI 3)" HorizontalAlignment="Stretch"
+                              SelectionChanged="AppThemeCombo_SelectionChanged" />
+
+                    <ComboBox x:Name="ThemeCombo"
+                              Header="ពណ៌ Terminal និង UniNo"
+                              HorizontalAlignment="Stretch"
+                              SelectionChanged="ThemeCombo_SelectionChanged" />
+
+                    <!-- Live Theme Palette Swatch Preview -->
+                    <Border x:Name="ThemePreviewCard"
+                            CornerRadius="8"
+                            Padding="12"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="ThemePreviewPrompt"
+                                       Text="PS UniShell&gt; unino សួស្តីកម្ពុជា.txt"
+                                       FontFamily="Consolas"
+                                       FontSize="13" />
+                            <StackPanel x:Name="ThemeSwatchStrip" Orientation="Horizontal" Spacing="6" />
+                        </StackPanel>
+                    </Border>
+
+                    <ComboBox x:Name="CursorStyleCombo" Header="រូបរាងទស្សន៍ទ្រនិច" HorizontalAlignment="Stretch" />
+                </StackPanel>
+
+                <!-- Section 2: Fonts & Khmer -->
+                <StackPanel x:Name="FontsSection" Spacing="14" Visibility="Collapsed">
+                    <TextBlock x:Name="SectionFontsHeader" Text="ពុម្ពអក្សរ និងភាសាខ្មែរ" FontSize="16" FontWeight="SemiBold" />
+
+                    <ComboBox x:Name="PrimaryFontCombo" Header="ពុម្ពអក្សរកូដចម្បង (Latin &amp; Icons)" HorizontalAlignment="Stretch" />
+
+                    <ComboBox x:Name="KhmerFontCombo"
+                              Header="ពុម្ពអក្សរខ្មែរ (OpenType Shaping)"
+                              HorizontalAlignment="Stretch"
+                              SelectionChanged="KhmerFontCombo_SelectionChanged" />
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <NumberBox x:Name="FontSizeBox" Header="ទំហំអក្សរ (px)" Minimum="10" Maximum="32" SpinButtonPlacementMode="Inline" />
+                        <NumberBox x:Name="LineHeightBox" Grid.Column="1" Header="កម្ពស់បន្ទាត់ (ខ្មែរ)" Minimum="1.1" Maximum="2.0" SmallChange="0.05" SpinButtonPlacementMode="Inline" />
+                    </Grid>
+
+                    <InfoBar x:Name="KhmerSupportInfoBar"
+                             IsOpen="True"
+                             IsClosable="False"
+                             Severity="Success" />
+
+                    <Border CornerRadius="8"
+                            Padding="12"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                        <StackPanel Spacing="6">
+                            <TextBlock x:Name="KhmerPreviewHeaderText" Text="ការផ្ទៀងផ្ទាត់ និងមើលពុម្ពអក្សរខ្មែរ" FontWeight="SemiBold" FontSize="12" Opacity="0.85" />
+                            <TextBlock x:Name="KhmerPreviewText"
+                                       Text="សួស្តីកម្ពុជា! ខ្ញុំស្រឡាញ់ភាសាខ្មែរ — ស្ត្រី ប្រាជ្ញា ០១២៣៤៥៦៧៨៩"
+                                       TextWrapping="Wrap"
+                                       FontSize="16"
+                                       LineHeight="26" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Section 3: Oh My Posh Themes -->
+                <StackPanel x:Name="OhMyPoshSection" Spacing="10" Visibility="Collapsed">
+                    <TextBlock x:Name="SectionOmpHeader" Text="ពណ៌ Prompt របស់ Oh My Posh" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="OhMyPoshProfilePathText" FontSize="11" Opacity="0.75" TextWrapping="Wrap" />
+
+                    <TextBox x:Name="OhMyPoshSearchBox"
+                             PlaceholderText="ស្វែងរក Theme ជាង ១២៥..."
+                             TextChanged="OhMyPoshSearchBox_TextChanged" />
+
+                    <ListView x:Name="OhMyPoshThemeList"
+                              Height="210"
+                              SelectionMode="Single"
+                              DisplayMemberPath="DisplayName" />
+
+                    <Button x:Name="ApplyOhMyPoshButton"
+                            Content="រក្សាទុកក្នុង PowerShell Profile"
+                            Style="{ThemeResource AccentButtonStyle}"
+                            Click="ApplyOhMyPoshButton_Click" />
+
+                    <InfoBar x:Name="OhMyPoshInfoBar"
+                             IsOpen="False"
+                             IsClosable="True"
+                             Severity="Success" />
+                </StackPanel>
+
+                <!-- Section 4: UniNo Editor -->
+                <StackPanel x:Name="UninoSection" Spacing="12" Visibility="Collapsed">
+                    <TextBlock x:Name="SectionUninoHeader" Text="UniNo — កម្មវិធីកែអត្ថបទភាសាខ្មែរ" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="SectionUninoDescText" TextWrapping="Wrap" Opacity="0.85" />
+
+                    <Border CornerRadius="8"
+                            Padding="12"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                        <StackPanel Spacing="6">
+                            <TextBlock x:Name="UninoHowToLaunchHeader" Text="របៀបបើកប្រើ" FontWeight="SemiBold" FontSize="12" />
+                            <TextBlock x:Name="UninoLaunchLine1Text" FontSize="12" />
+                            <TextBlock x:Name="UninoLaunchLine2Text" FontFamily="Consolas" FontSize="12" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border CornerRadius="8"
+                            Padding="12"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="UninoShortcutsHeaderText" Text="ផ្លូវកាត់ក្នុង UniNo" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4" />
+                            <TextBlock Text="Ctrl + O   Write Out (Save As UTF-8)" FontFamily="Consolas" FontSize="12" />
+                            <TextBlock Text="Ctrl + S   Quick Save" FontFamily="Consolas" FontSize="12" />
+                            <TextBlock Text="Ctrl + X   Exit (Save prompt)" FontFamily="Consolas" FontSize="12" />
+                            <TextBlock Text="Ctrl + W   Search (Khmer &amp; English)" FontFamily="Consolas" FontSize="12" />
+                            <TextBlock Text="Ctrl + K / U   Cut Line / Paste Line" FontFamily="Consolas" FontSize="12" />
+                            <TextBlock Text="Alt + U / E    Undo / Redo" FontFamily="Consolas" FontSize="12" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Section 5: About -->
+                <StackPanel x:Name="AboutSection" Spacing="10" Visibility="Collapsed">
+                    <TextBlock x:Name="SectionAboutHeader" Text="អំពី UniShell" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="AboutSubtitleText" FontWeight="SemiBold" />
+                    <TextBlock x:Name="AboutDescText" TextWrapping="Wrap" Opacity="0.85" />
+                    <Border CornerRadius="8"
+                            Padding="12"
+                            Margin="0,6,0,0"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="CopyrightLine1Text" FontWeight="SemiBold" FontSize="13" />
+                            <TextBlock x:Name="CopyrightLine2Text" FontSize="12" Opacity="0.85" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</ContentDialog>

@@ -1,0 +1,4 @@
+LIBRARY UniShell.ShellExtension
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

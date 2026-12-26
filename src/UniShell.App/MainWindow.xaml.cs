@@ -1,0 +1,689 @@
+using Microsoft.UI;
+using Microsoft.UI.Input;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using UniShell.App.Services;
+using UniShell.App.Views;
+using UniShell.Core.Profiles;
+using UniShell.Rendering;
+using Windows.System;
+using Windows.UI;
+using Windows.UI.Core;
+using Windows.UI.ViewManagement;
+
+namespace UniShell.App;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly IReadOnlyList<ShellProfile> _profiles;
+    private readonly TerminalRenderOptions _renderOptions = new();
+    private readonly UISettings _uiSettings = new();
+    private readonly string? _initialWorkingDirectory;
+    private bool _isDialogOpen;
+
+    public MainWindow(string? initialWorkingDirectory = null)
+    {
+        InitializeComponent();
+        _initialWorkingDirectory = initialWorkingDirectory;
+
+        AppSettingsStore.LoadInto(_renderOptions);
+
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(TitleBarDragRegion);
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 760));
+        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "UniShell.ico");
+        if (File.Exists(iconPath))
+        {
+            AppWindow.SetIcon(iconPath);
+        }
+
+        ApplyLanguage(_renderOptions.Language);
+        ApplyAppTheme(_renderOptions.AppTheme);
+        _uiSettings.ColorValuesChanged += OnSystemColorValuesChanged;
+
+        _profiles = ShellProfile.DiscoverDefaultProfiles();
+        PopulateProfileFlyout();
+
+        Activated += MainWindow_Activated;
+        Closed += MainWindow_Closed;
+
+        if (_profiles.Count > 0)
+        {
+            OpenNewTab(_profiles[0]);
+        }
+
+        WindowRootGrid.Loaded += WindowRootGrid_Loaded;
+    }
+
+    private async void WindowRootGrid_Loaded(object sender, RoutedEventArgs e)
+    {
+        WindowRootGrid.Loaded -= WindowRootGrid_Loaded;
+        await CheckMissingPrerequisitesAsync();
+    }
+
+    private async Task CheckMissingPrerequisitesAsync()
+    {
+        bool hasPwsh = FindOnPath("pwsh.exe") is not null;
+        bool hasOmp = FindOnPath("oh-my-posh.exe") is not null;
+        if (hasPwsh && hasOmp)
+        {
+            return;
+        }
+
+        if (_isDialogOpen || Content?.XamlRoot is null)
+        {
+            return;
+        }
+
+        var missing = new List<string>();
+        if (!hasPwsh) missing.Add("PowerShell 7 (pwsh)");
+        if (!hasOmp) missing.Add("Oh My Posh");
+
+        _isDialogOpen = true;
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                Title = AppStrings.T("ត្រូវការដំឡើងកម្មវិធីបន្ថែម", "Install Recommended Components"),
+                Content = AppStrings.T(
+                    $"រកមិនឃើញ៖ {string.Join(", ", missing)}។ តើអ្នកចង់ដំឡើងដោយស្វ័យប្រវត្តិតាម winget ឥឡូវនេះទេ?",
+                    $"Missing: {string.Join(", ", missing)}. Would you like to install them now via winget?"),
+                PrimaryButtonText = AppStrings.T("ដំឡើងឥឡូវ", "Install Now"),
+                CloseButtonText = AppStrings.T("ពេលក្រោយ", "Later"),
+                DefaultButton = ContentDialogButton.Primary,
+                CornerRadius = new CornerRadius(16),
+                XamlRoot = Content.XamlRoot,
+                RequestedTheme = WindowRootGrid.RequestedTheme
+            };
+
+            ContentDialogResult result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.Primary && ActiveTerminal is { } term)
+            {
+                var cmds = new List<string>();
+                if (!hasPwsh)
+                    cmds.Add("winget install --id Microsoft.PowerShell --source winget --accept-package-agreements --accept-source-agreements");
+                if (!hasOmp)
+                    cmds.Add("winget install --id JanDeDobbeleer.OhMyPosh --source winget --accept-package-agreements --accept-source-agreements");
+                term.SendText(string.Join("; ", cmds) + "\r");
+            }
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _isDialogOpen = false;
+            ActivePaneGrid?.FocusActivePane();
+        }
+    }
+
+    private static string? FindOnPath(string exeName)
+    {
+        string? pathEnv = Environment.GetEnvironmentVariable("PATH");
+        if (string.IsNullOrEmpty(pathEnv)) return null;
+        foreach (string dir in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            try
+            {
+                string candidate = Path.Combine(dir.Trim(), exeName);
+                if (File.Exists(candidate)) return candidate;
+            }
+            catch
+            {
+            }
+        }
+        return null;
+    }
+
+    private void OnSystemColorValuesChanged(UISettings sender, object args)
+    {
+        if (_renderOptions.AppTheme == AppThemeMode.System)
+        {
+            DispatcherQueue.TryEnqueue(() => ApplyAppTheme(AppThemeMode.System));
+        }
+    }
+
+    private void ApplyAppTheme(AppThemeMode mode)
+    {
+        _renderOptions.AppTheme = mode;
+
+        ElementTheme elementTheme = mode switch
+        {
+            AppThemeMode.Dark => ElementTheme.Dark,
+            AppThemeMode.Light => ElementTheme.Light,
+            _ => ElementTheme.Default
+        };
+
+        WindowRootGrid.RequestedTheme = elementTheme;
+        ShortcutHintsBar.RequestedTheme = elementTheme;
+        if (GridLayoutFlyout.Content is FrameworkElement flyoutRoot)
+        {
+            flyoutRoot.RequestedTheme = elementTheme;
+        }
+
+        bool isDark = mode switch
+        {
+            AppThemeMode.Dark => true,
+            AppThemeMode.Light => false,
+            _ => IsSystemDarkTheme()
+        };
+
+        UpdateTitleBarCaptionColors(isDark);
+
+        // Update quick-toggle button icon & tooltip
+        string glyph = mode switch
+        {
+            AppThemeMode.Dark => "\uE708",
+            AppThemeMode.Light => "\uE706",
+            _ => "\uE793"
+        };
+
+        ThemeToggleIcon.Glyph = glyph;
+        ToolTipService.SetToolTip(ThemeToggleButton, AppStrings.ThemeTooltip(mode));
+    }
+
+    private void ApplyLanguage(AppLanguage language)
+    {
+        _renderOptions.Language = language;
+        AppStrings.Current = language;
+
+        Title = AppStrings.WindowTitle;
+        LanguageButtonText.Text = AppStrings.LanguageButtonLabel;
+        GridButtonLabel.Text = AppStrings.GridLabel;
+        GridFlyoutTitleText.Text = AppStrings.GridFlyoutTitle;
+        GridRowsBox.Header = AppStrings.RowsHeader;
+        GridColsBox.Header = AppStrings.ColsHeader;
+        ApplyCustomGridButton.Content = AppStrings.ApplyCustomGrid;
+
+        ToolTipService.SetToolTip(ProfileMenuButton, AppStrings.ProfileMenuTooltip);
+        ToolTipService.SetToolTip(GridLayoutButton, AppStrings.GridTooltip);
+        ToolTipService.SetToolTip(LanguageToggleButton, AppStrings.LanguageTooltip);
+        ToolTipService.SetToolTip(ThemeToggleButton, AppStrings.ThemeTooltip(_renderOptions.AppTheme));
+        ToolTipService.SetToolTip(ShortcutsButton, AppStrings.ShortcutsTooltip);
+        ToolTipService.SetToolTip(SettingsButton, AppStrings.SettingsTooltip);
+        ToolTipService.SetToolTip(HideHintsBarButton, AppStrings.HideHintsTooltip);
+
+        AutomationProperties.SetName(ProfileMenuButton, AppStrings.ProfileMenuTooltip);
+        AutomationProperties.SetName(GridLayoutButton, AppStrings.GridTooltip);
+        AutomationProperties.SetName(LanguageToggleButton, AppStrings.LanguageTooltip);
+        AutomationProperties.SetName(ThemeToggleButton, AppStrings.ThemeTooltip(_renderOptions.AppTheme));
+        AutomationProperties.SetName(ShortcutsButton, AppStrings.ShortcutsTooltip);
+        AutomationProperties.SetName(SettingsButton, AppStrings.SettingsTooltip);
+        AutomationProperties.SetName(HideHintsBarButton, AppStrings.HideHintsTooltip);
+
+        HintNewTabRun.Text = AppStrings.HintNewTab;
+        HintGridRun.Text = AppStrings.HintGrid;
+        HintSplitRun.Text = AppStrings.HintSplit;
+        HintCopyPasteRun.Text = AppStrings.HintCopyPaste;
+        HintUninoRun.Text = AppStrings.HintUnino;
+        HintSettingsRun.Text = AppStrings.HintSettings;
+        HintAllShortcutsRun.Text = AppStrings.HintAllShortcuts;
+    }
+
+    private void LanguageToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        AppLanguage next = _renderOptions.Language == AppLanguage.Khmer
+            ? AppLanguage.English
+            : AppLanguage.Khmer;
+
+        ApplyLanguage(next);
+        AppSettingsStore.Save(_renderOptions);
+        ActivePaneGrid?.FocusActivePane();
+    }
+
+    private bool IsSystemDarkTheme()
+    {
+        try
+        {
+            Color bg = _uiSettings.GetColorValue(UIColorType.Background);
+            return (bg.R + bg.G + bg.B) < 384;
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    private void UpdateTitleBarCaptionColors(bool isDark)
+    {
+        try
+        {
+            var titleBar = AppWindow.TitleBar;
+            if (titleBar is null)
+            {
+                return;
+            }
+
+            titleBar.ButtonBackgroundColor = Colors.Transparent;
+            titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+
+            if (isDark)
+            {
+                titleBar.ButtonForegroundColor = Colors.White;
+                titleBar.ButtonHoverForegroundColor = Colors.White;
+                titleBar.ButtonHoverBackgroundColor = Color.FromArgb(30, 255, 255, 255);
+                titleBar.ButtonPressedForegroundColor = Colors.White;
+                titleBar.ButtonPressedBackgroundColor = Color.FromArgb(50, 255, 255, 255);
+                titleBar.ButtonInactiveForegroundColor = Color.FromArgb(160, 255, 255, 255);
+            }
+            else
+            {
+                titleBar.ButtonForegroundColor = Colors.Black;
+                titleBar.ButtonHoverForegroundColor = Colors.Black;
+                titleBar.ButtonHoverBackgroundColor = Color.FromArgb(20, 0, 0, 0);
+                titleBar.ButtonPressedForegroundColor = Colors.Black;
+                titleBar.ButtonPressedBackgroundColor = Color.FromArgb(35, 0, 0, 0);
+                titleBar.ButtonInactiveForegroundColor = Color.FromArgb(140, 0, 0, 0);
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private void ThemeToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        AppThemeMode next = _renderOptions.AppTheme switch
+        {
+            AppThemeMode.System => AppThemeMode.Dark,
+            AppThemeMode.Dark => AppThemeMode.Light,
+            _ => AppThemeMode.System
+        };
+
+        ApplyAppTheme(next);
+        AppSettingsStore.Save(_renderOptions);
+        ActivePaneGrid?.FocusActivePane();
+    }
+
+    private TerminalPaneGrid? ActivePaneGrid =>
+        ShellTabs.SelectedItem is TabViewItem { Content: TerminalPaneGrid grid } ? grid : null;
+
+    private TerminalView? ActiveTerminal => ActivePaneGrid?.ActivePane;
+
+    private static bool IsKeyDown(VirtualKey key) =>
+        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
+
+    private void MainWindow_Activated(object sender, Microsoft.UI.Xaml.WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState != WindowActivationState.Deactivated
+            && !_isDialogOpen
+            && ActivePaneGrid is { } grid)
+        {
+            DispatcherQueue.TryEnqueue(grid.FocusActivePane);
+        }
+    }
+
+    private async void WindowRootGrid_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (_isDialogOpen || GridLayoutFlyout.IsOpen)
+        {
+            return;
+        }
+
+        if (TryHandleAppShortcut(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (ActiveTerminal is { HasInputFocus: false } term)
+        {
+            await term.HandleExternalKeyDownAsync(e);
+        }
+    }
+
+    private bool TryHandleAppShortcut(KeyRoutedEventArgs e)
+    {
+        bool ctrl = IsKeyDown(VirtualKey.Control);
+        bool alt = IsKeyDown(VirtualKey.Menu);
+        bool shift = IsKeyDown(VirtualKey.Shift);
+
+        if (!ctrl || alt)
+        {
+            return false;
+        }
+
+        // Ctrl + Tab / Ctrl + Shift + Tab -> Switch tabs
+        if (e.Key == VirtualKey.Tab && ShellTabs.TabItems.Count > 1)
+        {
+            int count = ShellTabs.TabItems.Count;
+            int next = (ShellTabs.SelectedIndex + (shift ? count - 1 : 1)) % count;
+            ShellTabs.SelectedIndex = next;
+            return true;
+        }
+
+        // Ctrl + , -> Open Settings
+        if (!shift && e.Key == (VirtualKey)188) // VK_OEM_COMMA
+        {
+            SettingsButton_Click(this, new RoutedEventArgs());
+            return true;
+        }
+
+        // Ctrl + Plus / Minus / 0 -> Font Zoom
+        if (!shift && (e.Key == (VirtualKey)187 || e.Key == VirtualKey.Add))
+        {
+            AdjustFontSize(1f);
+            return true;
+        }
+        if (!shift && (e.Key == (VirtualKey)189 || e.Key == VirtualKey.Subtract))
+        {
+            AdjustFontSize(-1f);
+            return true;
+        }
+        if (!shift && (e.Key == VirtualKey.Number0 || e.Key == VirtualKey.NumberPad0))
+        {
+            _renderOptions.FontSize = 15f;
+            RefreshAllTabsStyle();
+            return true;
+        }
+
+        if (!shift)
+        {
+            return false;
+        }
+
+        // Ctrl + Shift + ... shortcuts (never collide with nano Ctrl+O/X/W/K/U/G)
+        switch (e.Key)
+        {
+            case VirtualKey.T: // New Tab
+                if (_profiles.Count > 0) OpenNewTab(_profiles[0]);
+                return true;
+
+            case VirtualKey.W: // Close Active Tab
+                if (ShellTabs.SelectedItem is TabViewItem tab) CloseTab(tab);
+                return true;
+
+            case VirtualKey.G: // Open Grid Layout Picker
+                GridLayoutFlyout.ShowAt(GridLayoutButton);
+                return true;
+
+            case VirtualKey.D: // Quick Split 1x2 (columns)
+                ApplyGridToActiveTab(1, 2);
+                return true;
+
+            case VirtualKey.E: // Quick Split 2x1 (rows)
+                ApplyGridToActiveTab(2, 1);
+                return true;
+
+            case VirtualKey.Number1: // Reset Grid 1x1
+                ApplyGridToActiveTab(1, 1);
+                return true;
+
+            case VirtualKey.Number2: // Grid 2x2
+                ApplyGridToActiveTab(2, 2);
+                return true;
+
+            case VirtualKey.N: // Launch UniNo Khmer Unicode Editor
+                LaunchUninoInActivePane();
+                return true;
+
+            case VirtualKey.H: // Toggle bottom Shortcut Hints Bar
+                ShortcutHintsBar.Visibility = ShortcutHintsBar.Visibility == Visibility.Visible
+                    ? Visibility.Collapsed
+                    : Visibility.Visible;
+                return true;
+
+            case (VirtualKey)191: // Ctrl+Shift+? (VK_OEM_2) -> Shortcuts Dialog
+                ShortcutsButton_Click(this, new RoutedEventArgs());
+                return true;
+        }
+
+        return false;
+    }
+
+    private void AdjustFontSize(float delta)
+    {
+        _renderOptions.FontSize = Math.Clamp(_renderOptions.FontSize + delta, 10f, 32f);
+        RefreshAllTabsStyle();
+    }
+
+    private void RefreshAllTabsStyle()
+    {
+        foreach (object item in ShellTabs.TabItems)
+        {
+            if (item is TabViewItem { Content: TerminalPaneGrid grid })
+            {
+                grid.RefreshStyle();
+            }
+        }
+    }
+
+    private void ApplyGridToActiveTab(int rows, int cols)
+    {
+        if (ActivePaneGrid is { } grid)
+        {
+            grid.SetGridLayout(rows, cols);
+            GridRowsBox.Value = rows;
+            GridColsBox.Value = cols;
+            DispatcherQueue.TryEnqueue(grid.FocusActivePane);
+        }
+    }
+
+    private void LaunchUninoInActivePane()
+    {
+        if (ActiveTerminal is { } view)
+        {
+            string uninoPath = Path.Combine(AppContext.BaseDirectory, "unino.exe");
+            string cmd = File.Exists(uninoPath) ? $"& \"{uninoPath}\"" : "unino";
+            view.SendText($"{cmd}\r");
+            view.FocusInput();
+        }
+    }
+
+    private void WindowRootGrid_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
+    {
+        if (_isDialogOpen || GridLayoutFlyout.IsOpen)
+        {
+            return;
+        }
+
+        if (ActiveTerminal is { HasInputFocus: false } term)
+        {
+            term.HandleExternalCharacter(args.Character);
+            args.Handled = true;
+        }
+    }
+
+    private void PopulateProfileFlyout()
+    {
+        ProfileFlyout.Items.Clear();
+        foreach (ShellProfile profile in _profiles)
+        {
+            var item = new MenuFlyoutItem { Text = profile.Name };
+            item.Click += (_, _) => OpenNewTab(profile);
+            ProfileFlyout.Items.Add(item);
+        }
+    }
+
+    private void OpenNewTab(ShellProfile profile)
+    {
+        var paneGrid = new TerminalPaneGrid(profile, _renderOptions, _initialWorkingDirectory);
+        var tab = new TabViewItem
+        {
+            Header = profile.Name,
+            IconSource = new SymbolIconSource { Symbol = Symbol.Document },
+            Content = paneGrid
+        };
+
+        paneGrid.ActiveTitleChanged += title =>
+        {
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                tab.Header = title;
+            }
+        };
+
+        paneGrid.AllPanesClosed += () => CloseTab(tab);
+
+        ShellTabs.TabItems.Add(tab);
+        ShellTabs.SelectedItem = tab;
+    }
+
+    private void CloseTab(TabViewItem tab)
+    {
+        if (tab.Content is TerminalPaneGrid grid)
+        {
+            grid.Dispose();
+        }
+
+        ShellTabs.TabItems.Remove(tab);
+
+        if (ShellTabs.TabItems.Count == 0)
+        {
+            Close();
+        }
+    }
+
+    private void ShellTabs_AddTabButtonClick(TabView sender, object args)
+    {
+        if (_profiles.Count > 0)
+        {
+            OpenNewTab(_profiles[0]);
+        }
+    }
+
+    private void ShellTabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args)
+    {
+        CloseTab(args.Tab);
+    }
+
+    private void ShellTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ActivePaneGrid is { } grid)
+        {
+            DispatcherQueue.TryEnqueue(grid.FocusActivePane);
+        }
+    }
+
+    private void GridPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag } && ActivePaneGrid is { } grid)
+        {
+            string[] parts = tag.Split('x');
+            if (parts.Length == 2
+                && int.TryParse(parts[0], out int rows)
+                && int.TryParse(parts[1], out int cols))
+            {
+                ApplyGridToActiveTab(rows, cols);
+                GridLayoutFlyout.Hide();
+            }
+        }
+    }
+
+    private void ApplyCustomGrid_Click(object sender, RoutedEventArgs e)
+    {
+        int rows = double.IsNaN(GridRowsBox.Value) ? 1 : (int)Math.Clamp(GridRowsBox.Value, 1, 4);
+        int cols = double.IsNaN(GridColsBox.Value) ? 1 : (int)Math.Clamp(GridColsBox.Value, 1, 4);
+        ApplyGridToActiveTab(rows, cols);
+        GridLayoutFlyout.Hide();
+    }
+
+    private void HideHintsBarButton_Click(object sender, RoutedEventArgs e)
+    {
+        ShortcutHintsBar.Visibility = Visibility.Collapsed;
+        ActivePaneGrid?.FocusActivePane();
+    }
+
+    private async void ShortcutsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isDialogOpen || Content?.XamlRoot is null)
+        {
+            return;
+        }
+
+        _isDialogOpen = true;
+        try
+        {
+            var dialog = new ShortcutsDialog
+            {
+                XamlRoot = Content.XamlRoot,
+                RequestedTheme = WindowRootGrid.RequestedTheme
+            };
+            await dialog.ShowAsync();
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _isDialogOpen = false;
+            if (ActivePaneGrid is { } grid)
+            {
+                DispatcherQueue.TryEnqueue(grid.FocusActivePane);
+            }
+        }
+    }
+
+    private async void SettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isDialogOpen || Content?.XamlRoot is null)
+        {
+            return;
+        }
+
+        _isDialogOpen = true;
+        try
+        {
+            var dialog = new SettingsDialog(_renderOptions)
+            {
+                XamlRoot = Content.XamlRoot,
+                RequestedTheme = WindowRootGrid.RequestedTheme
+            };
+
+            ContentDialogResult result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.Primary)
+            {
+                dialog.ApplyToOptions();
+                ApplyLanguage(_renderOptions.Language);
+                ApplyAppTheme(_renderOptions.AppTheme);
+                AppSettingsStore.Save(_renderOptions);
+                RefreshAllTabsStyle();
+            }
+
+            if (!string.IsNullOrWhiteSpace(dialog.PendingOhMyPoshReloadCommand)
+                && ActiveTerminal is { } activeTerm)
+            {
+                activeTerm.SendText($"{dialog.PendingOhMyPoshReloadCommand}\r");
+            }
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                var errDialog = new ContentDialog
+                {
+                    Title = "Settings Error",
+                    Content = ex.Message,
+                    CloseButtonText = "OK",
+                    XamlRoot = Content.XamlRoot
+                };
+                await errDialog.ShowAsync();
+            }
+            catch
+            {
+            }
+        }
+        finally
+        {
+            _isDialogOpen = false;
+            if (ActivePaneGrid is { } grid)
+            {
+                DispatcherQueue.TryEnqueue(grid.FocusActivePane);
+            }
+        }
+    }
+
+    private void MainWindow_Closed(object sender, WindowEventArgs args)
+    {
+        _uiSettings.ColorValuesChanged -= OnSystemColorValuesChanged;
+        foreach (object item in ShellTabs.TabItems)
+        {
+            if (item is TabViewItem { Content: TerminalPaneGrid grid })
+            {
+                grid.Dispose();
+            }
+        }
+    }
+}

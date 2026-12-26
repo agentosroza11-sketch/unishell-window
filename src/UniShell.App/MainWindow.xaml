@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="UniShell.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="UniShell — PowerShell យូនីកូដ និងភាសាខ្មែរ">
+
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="WindowRootGrid"
+          HorizontalAlignment="Stretch"
+          VerticalAlignment="Stretch"
+          PreviewKeyDown="WindowRootGrid_PreviewKeyDown"
+          CharacterReceived="WindowRootGrid_CharacterReceived">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="WindowWidthStates">
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="760" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="AppBrandText.Visibility" Value="Collapsed" />
+                        <Setter Target="HintSplitBlock.Visibility" Value="Collapsed" />
+                        <Setter Target="HintCopyPasteBlock.Visibility" Value="Collapsed" />
+                        <Setter Target="HintSettingsBlock.Visibility" Value="Collapsed" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TabView
+            x:Name="ShellTabs"
+            Grid.Row="0"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            IsAddTabButtonVisible="True"
+            AddTabButtonClick="ShellTabs_AddTabButtonClick"
+            TabCloseRequested="ShellTabs_TabCloseRequested"
+            SelectionChanged="ShellTabs_SelectionChanged"
+            TabWidthMode="Equal">
+
+            <TabView.TabStripHeader>
+                <StackPanel Orientation="Horizontal" Spacing="6" Padding="10,0,6,0" VerticalAlignment="Center">
+                    <Image Source="Assets/UniShell.png" Width="18" Height="18" VerticalAlignment="Center" />
+                    <TextBlock x:Name="AppBrandText" Text="UniShell" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+            </TabView.TabStripHeader>
+
+            <TabView.TabStripFooter>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Spacing="4" Padding="4,0,8,0" VerticalAlignment="Center">
+                        <DropDownButton x:Name="ProfileMenuButton" Padding="6,4">
+                            <FontIcon Glyph="&#xE70D;" FontSize="12" />
+                            <DropDownButton.Flyout>
+                                <MenuFlyout x:Name="ProfileFlyout" />
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+
+                        <DropDownButton x:Name="GridLayoutButton" Padding="8,4">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <FontIcon Glyph="&#xF0E2;" FontSize="12" />
+                                <TextBlock x:Name="GridButtonLabel" Text="ក្រឡា" FontSize="12" />
+                            </StackPanel>
+                            <DropDownButton.Flyout>
+                                <Flyout x:Name="GridLayoutFlyout">
+                                    <StackPanel Spacing="10" Width="240">
+                                        <TextBlock x:Name="GridFlyoutTitleText" Text="ក្រឡា Terminal ច្រើន" FontWeight="SemiBold" FontSize="13" />
+
+                                        <Grid ColumnSpacing="6" RowSpacing="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Button Content="1 × 1" Tag="1x1" HorizontalAlignment="Stretch" Click="GridPreset_Click" />
+                                            <Button Grid.Column="1" Content="1 × 2" Tag="1x2" HorizontalAlignment="Stretch" Click="GridPreset_Click" />
+                                            <Button Grid.Column="2" Content="2 × 1" Tag="2x1" HorizontalAlignment="Stretch" Click="GridPreset_Click" />
+                                            <Button Grid.Row="1" Content="2 × 2" Tag="2x2" HorizontalAlignment="Stretch" Click="GridPreset_Click" />
+                                            <Button Grid.Row="1" Grid.Column="1" Content="2 × 3" Tag="2x3" HorizontalAlignment="Stretch" Click="GridPreset_Click" />
+                                            <Button Grid.Row="1" Grid.Column="2" Content="3 × 3" Tag="3x3" HorizontalAlignment="Stretch" Click="GridPreset_Click" />
+                                        </Grid>
+
+                                        <MenuFlyoutSeparator />
+
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <NumberBox x:Name="GridRowsBox" Header="ជួរដេក" Value="2" Minimum="1" Maximum="4" SpinButtonPlacementMode="Compact" />
+                                            <NumberBox x:Name="GridColsBox" Grid.Column="1" Header="ជួរឈរ" Value="2" Minimum="1" Maximum="4" SpinButtonPlacementMode="Compact" />
+                                        </Grid>
+
+                                        <Button x:Name="ApplyCustomGridButton"
+                                                Content="អនុវត្តក្រឡាផ្ទាល់ខ្លួន"
+                                                Style="{ThemeResource AccentButtonStyle}"
+                                                HorizontalAlignment="Stretch"
+                                                Click="ApplyCustomGrid_Click" />
+                                    </StackPanel>
+                                </Flyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+
+                        <!-- Language Toggle Button: Khmer (default) / English -->
+                        <Button x:Name="LanguageToggleButton"
+                                Click="LanguageToggleButton_Click"
+                                Padding="8,4">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <FontIcon Glyph="&#xF2B7;" FontSize="12" />
+                                <TextBlock x:Name="LanguageButtonText" Text="ខ្មែរ" FontSize="12" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="ThemeToggleButton"
+                                Click="ThemeToggleButton_Click"
+                                Padding="6,4">
+                            <FontIcon x:Name="ThemeToggleIcon" Glyph="&#xE793;" FontSize="14" />
+                        </Button>
+
+                        <Button x:Name="ShortcutsButton"
+                                Click="ShortcutsButton_Click"
+                                Padding="6,4">
+                            <FontIcon Glyph="&#xE765;" FontSize="14" />
+                        </Button>
+
+                        <Button x:Name="SettingsButton"
+                                Click="SettingsButton_Click"
+                                Padding="6,4">
+                            <FontIcon Glyph="&#xE713;" FontSize="14" />
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Drag region for custom WinUI 3 title bar -->
+                    <Border x:Name="TitleBarDragRegion" Grid.Column="1" Background="Transparent" MinWidth="120" />
+                </Grid>
+            </TabView.TabStripFooter>
+        </TabView>
+
+        <!-- Toggleable Rounded Shortcut Hints Bar (Ctrl+Shift+H to show/hide) -->
+        <Border x:Name="ShortcutHintsBar"
+                Grid.Row="1"
+                CornerRadius="10"
+                Margin="6,2,6,6"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                Padding="12,4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="Ctrl+Shift+T" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <Run x:Name="HintNewTabRun" Text=" ផ្ទាំងថ្មី" />
+                    </TextBlock>
+                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="Ctrl+Shift+G" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <Run x:Name="HintGridRun" Text=" ក្រឡា" />
+                    </TextBlock>
+                    <TextBlock x:Name="HintSplitBlock" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="Ctrl+Shift+D/E" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <Run x:Name="HintSplitRun" Text=" បំបែក" />
+                    </TextBlock>
+                    <TextBlock x:Name="HintCopyPasteBlock" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="Ctrl+Shift+C/V" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <Run x:Name="HintCopyPasteRun" Text=" ចម្លង/បិទភ្ជាប់" />
+                    </TextBlock>
+                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="Ctrl+Shift+N" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <Run x:Name="HintUninoRun" Text=" unino ខ្មែរ" />
+                    </TextBlock>
+                    <TextBlock x:Name="HintSettingsBlock" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="Ctrl+," FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <Run x:Name="HintSettingsRun" Text=" ការកំណត់" />
+                    </TextBlock>
+                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="Ctrl+Shift+?" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <Run x:Name="HintAllShortcutsRun" Text=" ផ្លូវកាត់ទាំងអស់" />
+                    </TextBlock>
+                </StackPanel>
+
+                <Button x:Name="HideHintsBarButton"
+                        Grid.Column="1"
+                        CornerRadius="6"
+                        Padding="6,2"
+                        MinWidth="0"
+                        MinHeight="0"
+                        Height="20"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Click="HideHintsBarButton_Click">
+                    <FontIcon Glyph="&#xE8BB;" FontSize="10" />
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

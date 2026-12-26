@@ -1,0 +1,749 @@
+using System.Text;
+using UniShell.Core.Unicode;
+
+namespace UniShell.Core.Terminal;
+
+/// <summary>
+/// Thread-safe, Unicode &amp; Khmer grapheme-cluster-aware terminal screen buffer with scrollback
+/// and alternate screen support.
+/// </summary>
+public sealed class TerminalBuffer
+{
+    private readonly object _lock = new();
+    private readonly int _maxScrollback;
+
+    private TerminalCell[][] _primaryGrid;
+    private TerminalCell[][] _altGrid;
+    private readonly List<TerminalCell[]> _scrollback = new();
+    private bool _usingAltScreen;
+
+    private int _savedRow;
+    private int _savedCol;
+    private CellAttributes _savedAttributes = CellAttributes.Default;
+
+    public int Columns { get; private set; }
+    public int Rows { get; private set; }
+    public int CursorRow { get; private set; }
+    public int CursorCol { get; private set; }
+    public bool CursorVisible { get; set; } = true;
+    public bool BracketedPasteMode { get; set; }
+    public bool ApplicationCursorKeys { get; set; }
+    public int ScrollTop { get; private set; }
+    public int ScrollBottom { get; private set; }
+    public CellAttributes CurrentAttributes { get; set; } = CellAttributes.Default;
+    public string Title { get; private set; } = "UniShell — PowerShell";
+    public string? WorkingDirectory { get; private set; }
+
+    public int ScrollbackCount
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _usingAltScreen ? 0 : _scrollback.Count;
+            }
+        }
+    }
+
+    public event Action? BufferChanged;
+    public event Action<string>? TitleChanged;
+    public event Action<string>? WorkingDirectoryChanged;
+
+    public TerminalBuffer(int columns = 120, int rows = 30, int maxScrollback = 2000)
+    {
+        Columns = Math.Max(1, columns);
+        Rows = Math.Max(1, rows);
+        _maxScrollback = Math.Max(0, maxScrollback);
+        ScrollTop = 0;
+        ScrollBottom = Rows - 1;
+
+        _primaryGrid = CreateGrid(Rows, Columns);
+        _altGrid = CreateGrid(Rows, Columns);
+    }
+
+    private TerminalCell[][] ActiveGrid => _usingAltScreen ? _altGrid : _primaryGrid;
+
+    private static TerminalCell[][] CreateGrid(int rows, int cols)
+    {
+        var grid = new TerminalCell[rows][];
+        for (int r = 0; r < rows; r++)
+        {
+            grid[r] = CreateEmptyRow(cols, CellAttributes.Default);
+        }
+
+        return grid;
+    }
+
+    private static TerminalCell[] CreateEmptyRow(int cols, CellAttributes attrs)
+    {
+        var row = new TerminalCell[cols];
+        for (int c = 0; c < cols; c++)
+        {
+            row[c] = TerminalCell.Empty(attrs);
+        }
+
+        return row;
+    }
+
+    public void Resize(int newCols, int newRows)
+    {
+        newCols = Math.Max(1, newCols);
+        newRows = Math.Max(1, newRows);
+
+        lock (_lock)
+        {
+            if (newCols == Columns && newRows == Rows)
+            {
+                return;
+            }
+
+            _primaryGrid = ResizeGrid(_primaryGrid, newRows, newCols);
+            _altGrid = ResizeGrid(_altGrid, newRows, newCols);
+
+            Columns = newCols;
+            Rows = newRows;
+            ScrollTop = 0;
+            ScrollBottom = Rows - 1;
+            CursorRow = Math.Clamp(CursorRow, 0, Rows - 1);
+            CursorCol = Math.Clamp(CursorCol, 0, Columns - 1);
+        }
+
+        BufferChanged?.Invoke();
+    }
+
+    private static TerminalCell[][] ResizeGrid(TerminalCell[][] oldGrid, int newRows, int newCols)
+    {
+        var next = CreateGrid(newRows, newCols);
+        int copyRows = Math.Min(oldGrid.Length, newRows);
+        for (int r = 0; r < copyRows; r++)
+        {
+            int copyCols = Math.Min(oldGrid[r].Length, newCols);
+            Array.Copy(oldGrid[r], next[r], copyCols);
+        }
+
+        return next;
+    }
+
+    public void WriteRune(Rune rune)
+    {
+        lock (_lock)
+        {
+            var grid = ActiveGrid;
+
+            // Attach combining marks, Khmer Coeng + subscript consonants, and dependent vowels
+            // to the previous cell so Khmer syllables stay intact in a single cluster.
+            if (TryAttachToPreviousCell(grid, rune))
+            {
+                return;
+            }
+
+            byte width = UnicodeHelper.GetDisplayWidth(rune);
+            if (width == 0)
+            {
+                return;
+            }
+
+            if (CursorCol >= Columns || (width == 2 && CursorCol + 1 >= Columns))
+            {
+                CursorCol = 0;
+                LineFeedInternal();
+            }
+
+            grid[CursorRow][CursorCol] = new TerminalCell
+            {
+                Text = rune.ToString(),
+                Attributes = CurrentAttributes,
+                Width = width
+            };
+
+            if (width == 2 && CursorCol + 1 < Columns)
+            {
+                grid[CursorRow][CursorCol + 1] = TerminalCell.Continuation(CurrentAttributes);
+            }
+
+            CursorCol += width;
+        }
+    }
+
+    private bool TryAttachToPreviousCell(TerminalCell[][] grid, Rune rune)
+    {
+        int prevCol = CursorCol - 1;
+        int prevRow = CursorRow;
+
+        if (prevCol < 0)
+        {
+            return false;
+        }
+
+        if (prevCol >= Columns)
+        {
+            prevCol = Columns - 1;
+        }
+
+        // If previous cell is a wide-char continuation, step back to its lead cell.
+        if (grid[prevRow][prevCol].Width == 0 && prevCol > 0)
+        {
+            prevCol--;
+        }
+
+        string prevText = grid[prevRow][prevCol].Text;
+        if (string.IsNullOrEmpty(prevText) || prevText == " ")
+        {
+            return false;
+        }
+
+        if (!UnicodeHelper.ShouldAttachToPreviousCluster(prevText, rune))
+        {
+            return false;
+        }
+
+        grid[prevRow][prevCol].Text = prevText + rune.ToString();
+        return true;
+    }
+
+    public void CarriageReturn()
+    {
+        lock (_lock)
+        {
+            CursorCol = 0;
+        }
+    }
+
+    public void LineFeed()
+    {
+        lock (_lock)
+        {
+            LineFeedInternal();
+        }
+    }
+
+    private void LineFeedInternal()
+    {
+        if (CursorRow == ScrollBottom)
+        {
+            ScrollUpInternal(1);
+        }
+        else if (CursorRow < Rows - 1)
+        {
+            CursorRow++;
+        }
+    }
+
+    public void ReverseIndex()
+    {
+        lock (_lock)
+        {
+            if (CursorRow == ScrollTop)
+            {
+                ScrollDownInternal(1);
+            }
+            else if (CursorRow > 0)
+            {
+                CursorRow--;
+            }
+        }
+    }
+
+    public void Backspace()
+    {
+        lock (_lock)
+        {
+            if (CursorCol > 0)
+            {
+                CursorCol--;
+            }
+        }
+    }
+
+    public void Tab()
+    {
+        lock (_lock)
+        {
+            int nextTab = ((CursorCol / 8) + 1) * 8;
+            CursorCol = Math.Min(nextTab, Columns - 1);
+        }
+    }
+
+    public void SetCursorPosition(int row, int col)
+    {
+        lock (_lock)
+        {
+            CursorRow = Math.Clamp(row, 0, Rows - 1);
+            CursorCol = Math.Clamp(col, 0, Columns - 1);
+        }
+    }
+
+    public void MoveCursorRelative(int dRow, int dCol)
+    {
+        lock (_lock)
+        {
+            CursorRow = Math.Clamp(CursorRow + dRow, 0, Rows - 1);
+            CursorCol = Math.Clamp(CursorCol + dCol, 0, Columns - 1);
+        }
+    }
+
+    public void SaveCursor()
+    {
+        lock (_lock)
+        {
+            _savedRow = CursorRow;
+            _savedCol = CursorCol;
+            _savedAttributes = CurrentAttributes;
+        }
+    }
+
+    public void RestoreCursor()
+    {
+        lock (_lock)
+        {
+            CursorRow = Math.Clamp(_savedRow, 0, Rows - 1);
+            CursorCol = Math.Clamp(_savedCol, 0, Columns - 1);
+            CurrentAttributes = _savedAttributes;
+        }
+    }
+
+    public void SetScrollRegion(int top, int bottom)
+    {
+        lock (_lock)
+        {
+            top = Math.Clamp(top, 0, Rows - 1);
+            bottom = Math.Clamp(bottom, 0, Rows - 1);
+            if (top < bottom)
+            {
+                ScrollTop = top;
+                ScrollBottom = bottom;
+                CursorRow = 0;
+                CursorCol = 0;
+            }
+        }
+    }
+
+    public void EraseInDisplay(int mode)
+    {
+        lock (_lock)
+        {
+            var grid = ActiveGrid;
+            switch (mode)
+            {
+                case 0: // Cursor to end
+                    ClearRange(grid[CursorRow], CursorCol, Columns);
+                    for (int r = CursorRow + 1; r < Rows; r++)
+                    {
+                        grid[r] = CreateEmptyRow(Columns, CurrentAttributes);
+                    }
+                    break;
+                case 1: // Start to cursor
+                    for (int r = 0; r < CursorRow; r++)
+                    {
+                        grid[r] = CreateEmptyRow(Columns, CurrentAttributes);
+                    }
+                    ClearRange(grid[CursorRow], 0, Math.Min(CursorCol + 1, Columns));
+                    break;
+                case 2: // Entire display
+                    for (int r = 0; r < Rows; r++)
+                    {
+                        grid[r] = CreateEmptyRow(Columns, CurrentAttributes);
+                    }
+                    break;
+                case 3: // Entire display + scrollback
+                    for (int r = 0; r < Rows; r++)
+                    {
+                        grid[r] = CreateEmptyRow(Columns, CurrentAttributes);
+                    }
+                    if (!_usingAltScreen)
+                    {
+                        _scrollback.Clear();
+                    }
+                    break;
+            }
+        }
+    }
+
+    public void EraseInLine(int mode)
+    {
+        lock (_lock)
+        {
+            var row = ActiveGrid[CursorRow];
+            switch (mode)
+            {
+                case 0:
+                    ClearRange(row, CursorCol, Columns);
+                    break;
+                case 1:
+                    ClearRange(row, 0, Math.Min(CursorCol + 1, Columns));
+                    break;
+                case 2:
+                    ClearRange(row, 0, Columns);
+                    break;
+            }
+        }
+    }
+
+    public void EraseCharacters(int count)
+    {
+        lock (_lock)
+        {
+            int end = Math.Min(Columns, CursorCol + Math.Max(1, count));
+            ClearRange(ActiveGrid[CursorRow], CursorCol, end);
+        }
+    }
+
+    public void InsertCharacters(int count)
+    {
+        lock (_lock)
+        {
+            count = Math.Max(1, count);
+            var row = ActiveGrid[CursorRow];
+            for (int c = Columns - 1; c >= CursorCol + count; c--)
+            {
+                row[c] = row[c - count];
+            }
+            ClearRange(row, CursorCol, Math.Min(Columns, CursorCol + count));
+        }
+    }
+
+    public void DeleteCharacters(int count)
+    {
+        lock (_lock)
+        {
+            count = Math.Max(1, count);
+            var row = ActiveGrid[CursorRow];
+            for (int c = CursorCol; c < Columns - count; c++)
+            {
+                row[c] = row[c + count];
+            }
+            ClearRange(row, Math.Max(CursorCol, Columns - count), Columns);
+        }
+    }
+
+    public void ScrollUp(int lines)
+    {
+        lock (_lock)
+        {
+            ScrollUpInternal(Math.Max(1, lines));
+        }
+    }
+
+    public void ScrollDown(int lines)
+    {
+        lock (_lock)
+        {
+            ScrollDownInternal(Math.Max(1, lines));
+        }
+    }
+
+    public void InsertLines(int count)
+    {
+        lock (_lock)
+        {
+            if (CursorRow < ScrollTop || CursorRow > ScrollBottom)
+            {
+                return;
+            }
+
+            count = Math.Max(1, count);
+            var grid = ActiveGrid;
+            for (int r = ScrollBottom; r >= CursorRow + count; r--)
+            {
+                grid[r] = grid[r - count];
+            }
+            for (int r = CursorRow; r < Math.Min(ScrollBottom + 1, CursorRow + count); r++)
+            {
+                grid[r] = CreateEmptyRow(Columns, CurrentAttributes);
+            }
+        }
+    }
+
+    public void DeleteLines(int count)
+    {
+        lock (_lock)
+        {
+            if (CursorRow < ScrollTop || CursorRow > ScrollBottom)
+            {
+                return;
+            }
+
+            count = Math.Max(1, count);
+            var grid = ActiveGrid;
+            for (int r = CursorRow; r <= ScrollBottom - count; r++)
+            {
+                grid[r] = grid[r + count];
+            }
+            for (int r = Math.Max(CursorRow, ScrollBottom - count + 1); r <= ScrollBottom; r++)
+            {
+                grid[r] = CreateEmptyRow(Columns, CurrentAttributes);
+            }
+        }
+    }
+
+    public void UseAlternateScreen(bool enable)
+    {
+        lock (_lock)
+        {
+            if (_usingAltScreen == enable)
+            {
+                return;
+            }
+
+            _usingAltScreen = enable;
+            if (enable)
+            {
+                _altGrid = CreateGrid(Rows, Columns);
+                CursorRow = 0;
+                CursorCol = 0;
+            }
+        }
+    }
+
+    public void SetTitle(string title)
+    {
+        lock (_lock)
+        {
+            Title = title;
+        }
+
+        TitleChanged?.Invoke(title);
+    }
+
+    public void SetWorkingDirectory(string path)
+    {
+        lock (_lock)
+        {
+            WorkingDirectory = path;
+        }
+
+        WorkingDirectoryChanged?.Invoke(path);
+    }
+
+    public void NotifyChanged() => BufferChanged?.Invoke();
+
+    private void ScrollUpInternal(int lines)
+    {
+        var grid = ActiveGrid;
+        bool fullScreenScroll = !_usingAltScreen && ScrollTop == 0 && ScrollBottom == Rows - 1;
+
+        for (int i = 0; i < lines; i++)
+        {
+            if (fullScreenScroll && _maxScrollback > 0)
+            {
+                _scrollback.Add(grid[0]);
+                if (_scrollback.Count > _maxScrollback)
+                {
+                    _scrollback.RemoveAt(0);
+                }
+            }
+
+            for (int r = ScrollTop; r < ScrollBottom; r++)
+            {
+                grid[r] = grid[r + 1];
+            }
+
+            grid[ScrollBottom] = CreateEmptyRow(Columns, CurrentAttributes);
+        }
+    }
+
+    private void ScrollDownInternal(int lines)
+    {
+        var grid = ActiveGrid;
+        for (int i = 0; i < lines; i++)
+        {
+            for (int r = ScrollBottom; r > ScrollTop; r--)
+            {
+                grid[r] = grid[r - 1];
+            }
+
+            grid[ScrollTop] = CreateEmptyRow(Columns, CurrentAttributes);
+        }
+    }
+
+    private void ClearRange(TerminalCell[] row, int startCol, int endCol)
+    {
+        startCol = Math.Clamp(startCol, 0, Columns);
+        endCol = Math.Clamp(endCol, 0, Columns);
+        for (int c = startCol; c < endCol; c++)
+        {
+            row[c] = TerminalCell.Empty(CurrentAttributes);
+        }
+    }
+
+    /// <summary>
+    /// Captures a snapshot of visible rows (accounting for scrollback offset) as styled text runs
+    /// ready for DirectWrite / Win2D complex script shaping.
+    /// </summary>
+    public TerminalSnapshot CreateSnapshot(int scrollOffsetFromBottom = 0)
+    {
+        lock (_lock)
+        {
+            var grid = ActiveGrid;
+            int sbCount = _usingAltScreen ? 0 : _scrollback.Count;
+            int clampedOffset = Math.Clamp(scrollOffsetFromBottom, 0, sbCount);
+
+            var rowRuns = new List<StyledTextRun>[Rows];
+            var sb = new StringBuilder(Columns * 2);
+
+            for (int visualRow = 0; visualRow < Rows; visualRow++)
+            {
+                int virtualIndex = sbCount - clampedOffset + visualRow;
+                TerminalCell[] row = virtualIndex < sbCount
+                    ? _scrollback[virtualIndex]
+                    : grid[virtualIndex - sbCount];
+
+                rowRuns[visualRow] = BuildRunsForRow(row, sb);
+            }
+
+            return new TerminalSnapshot(
+                Columns,
+                Rows,
+                CursorRow,
+                CursorCol,
+                CursorVisible && clampedOffset == 0,
+                sbCount,
+                clampedOffset,
+                rowRuns);
+        }
+    }
+
+    public string GetLineText(int visualRow, int scrollOffsetFromBottom = 0)
+    {
+        lock (_lock)
+        {
+            int sbCount = _usingAltScreen ? 0 : _scrollback.Count;
+            int clampedOffset = Math.Clamp(scrollOffsetFromBottom, 0, sbCount);
+            int virtualIndex = sbCount - clampedOffset + visualRow;
+            if (virtualIndex < 0 || virtualIndex >= sbCount + Rows)
+            {
+                return string.Empty;
+            }
+
+            TerminalCell[] row = virtualIndex < sbCount
+                ? _scrollback[virtualIndex]
+                : ActiveGrid[virtualIndex - sbCount];
+
+            var sb = new StringBuilder(row.Length);
+            for (int c = 0; c < row.Length; c++)
+            {
+                if (row[c].Width == 0)
+                {
+                    continue;
+                }
+
+                sb.Append(row[c].Text);
+            }
+
+            return sb.ToString().TrimEnd();
+        }
+    }
+
+    public string ExtractSelectionText(int startRow, int startCol, int endRow, int endCol, int scrollOffsetFromBottom = 0)
+    {
+        if (startRow > endRow || (startRow == endRow && startCol > endCol))
+        {
+            (startRow, endRow) = (endRow, startRow);
+            (startCol, endCol) = (endCol, startCol);
+        }
+
+        lock (_lock)
+        {
+            int sbCount = _usingAltScreen ? 0 : _scrollback.Count;
+            int clampedOffset = Math.Clamp(scrollOffsetFromBottom, 0, sbCount);
+            var result = new StringBuilder();
+
+            for (int r = Math.Max(0, startRow); r <= Math.Min(Rows - 1, endRow); r++)
+            {
+                int virtualIndex = sbCount - clampedOffset + r;
+                if (virtualIndex < 0 || virtualIndex >= sbCount + Rows)
+                {
+                    continue;
+                }
+
+                TerminalCell[] row = virtualIndex < sbCount
+                    ? _scrollback[virtualIndex]
+                    : ActiveGrid[virtualIndex - sbCount];
+
+                int cStart = r == startRow ? Math.Clamp(startCol, 0, row.Length) : 0;
+                int cEnd = r == endRow ? Math.Clamp(endCol, 0, row.Length) : row.Length;
+
+                var line = new StringBuilder();
+                for (int c = cStart; c < cEnd; c++)
+                {
+                    if (row[c].Width == 0)
+                    {
+                        continue;
+                    }
+
+                    line.Append(row[c].Text);
+                }
+
+                result.Append(line.ToString().TrimEnd());
+                if (r < endRow)
+                {
+                    result.AppendLine();
+                }
+            }
+
+            return result.ToString();
+        }
+    }
+
+    private static List<StyledTextRun> BuildRunsForRow(TerminalCell[] row, StringBuilder sb)
+    {
+        var runs = new List<StyledTextRun>();
+        if (row.Length == 0)
+        {
+            return runs;
+        }
+
+        int runStart = 0;
+        CellAttributes runAttrs = row[0].Attributes;
+        bool hasComplex = false;
+        sb.Clear();
+
+        for (int c = 0; c < row.Length; c++)
+        {
+            ref readonly TerminalCell cell = ref row[c];
+            if (cell.Width == 0)
+            {
+                continue;
+            }
+
+            if (cell.Attributes != runAttrs && sb.Length > 0)
+            {
+                runs.Add(new StyledTextRun(runStart, c - runStart, sb.ToString(), runAttrs, hasComplex));
+                sb.Clear();
+                runStart = c;
+                runAttrs = cell.Attributes;
+                hasComplex = false;
+            }
+            else if (sb.Length == 0)
+            {
+                runStart = c;
+                runAttrs = cell.Attributes;
+            }
+
+            string text = cell.Text;
+            if (!hasComplex && (text.Length > 1 || UnicodeHelper.ContainsKhmer(text)))
+            {
+                hasComplex = true;
+            }
+
+            sb.Append(text);
+        }
+
+        if (sb.Length > 0)
+        {
+            runs.Add(new StyledTextRun(runStart, row.Length - runStart, sb.ToString(), runAttrs, hasComplex));
+        }
+
+        return runs;
+    }
+}
+
+public sealed record TerminalSnapshot(
+    int Columns,
+    int Rows,
+    int CursorRow,
+    int CursorCol,
+    bool CursorVisible,
+    int ScrollbackCount,
+    int ScrollOffset,
+    List<StyledTextRun>[] RowRuns);

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="UniShell.App.Views.TerminalView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    HorizontalAlignment="Stretch"
+    VerticalAlignment="Stretch"
+    HorizontalContentAlignment="Stretch"
+    VerticalContentAlignment="Stretch"
+    IsTabStop="True"
+    PreviewKeyDown="TerminalView_PreviewKeyDown"
+    CharacterReceived="TerminalView_CharacterReceived">
+
+    <Grid x:Name="RootGrid"
+          Background="#12141A"
+          HorizontalAlignment="Stretch"
+          VerticalAlignment="Stretch"
+          PointerPressed="RootGrid_PointerPressed"
+          PointerMoved="RootGrid_PointerMoved"
+          PointerReleased="RootGrid_PointerReleased"
+          PointerWheelChanged="RootGrid_PointerWheelChanged">
+
+        <!--
+            TSF/IME input proxy placed BEHIND TerminalCanvas with IsHitTestVisible=True
+            and real dimensions so WinUI 3 FocusManager & Windows Khmer/IME always accept focus.
+        -->
+        <TextBox
+            x:Name="ImeInputProxy"
+            Width="120"
+            Height="28"
+            MinWidth="0"
+            MinHeight="0"
+            Padding="0"
+            BorderThickness="0"
+            Background="Transparent"
+            BorderBrush="Transparent"
+            Opacity="0.01"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            IsSpellCheckEnabled="False"
+            IsTextPredictionEnabled="False"
+            AcceptsReturn="False"
+            PreviewKeyDown="ImeInputProxy_PreviewKeyDown"
+            TextChanged="ImeInputProxy_TextChanged" />
+
+        <!-- Win2D / DirectWrite GPU-accelerated terminal surface -->
+        <canvas:CanvasControl
+            x:Name="TerminalCanvas"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            ClearColor="#12141A"
+            Draw="TerminalCanvas_Draw"
+            SizeChanged="TerminalCanvas_SizeChanged"
+            CreateResources="TerminalCanvas_CreateResources" />
+
+        <!-- Fallback error banner if Win2D ever fails to initialize -->
+        <TextBlock
+            x:Name="RenderErrorText"
+            Visibility="Collapsed"
+            Foreground="#F08088"
+            Margin="16"
+            TextWrapping="Wrap"
+            IsHitTestVisible="False" />
+    </Grid>
+</UserControl>

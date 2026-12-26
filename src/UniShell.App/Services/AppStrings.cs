@@ -1,0 +1,102 @@
+using UniShell.Rendering;
+
+namespace UniShell.App.Services;
+
+/// <summary>
+/// Centralized Khmer (default) and English localization strings for UniShell UI.
+/// </summary>
+public static class AppStrings
+{
+    public static AppLanguage Current { get; set; } = AppLanguage.Khmer;
+
+    public static bool IsKhmer => Current == AppLanguage.Khmer;
+
+    public static string T(string km, string en) => IsKhmer ? km : en;
+
+    // Top bar & Window
+    public static string WindowTitle => T("UniShell — PowerShell យូនីកូដ និងភាសាខ្មែរ", "UniShell — PowerShell Unicode & Khmer Terminal");
+    public static string LanguageButtonLabel => IsKhmer ? "ខ្មែរ" : "EN";
+    public static string LanguageTooltip => T("ប្តូរភាសា: ខ្មែរ / English", "Switch Language: Khmer / English");
+    public static string GridLabel => T("ក្រឡា", "Grid");
+    public static string GridTooltip => T("ក្រឡា Terminal ច្រើន (Ctrl+Shift+G)", "Multi-Terminal Grid (Ctrl+Shift+G)");
+    public static string GridFlyoutTitle => T("ក្រឡា Terminal ច្រើន (ផ្ទាំងបច្ចុប្បន្ន)", "Multi-Terminal Grid (Current Tab)");
+    public static string RowsHeader => T("ជួរដេក", "Rows");
+    public static string ColsHeader => T("ជួរឈរ", "Cols");
+    public static string ApplyCustomGrid => T("អនុវត្តក្រឡាផ្ទាល់ខ្លួន", "Apply Custom Grid");
+    public static string ProfileMenuTooltip => T("ផ្ទាំងថ្មីតាម Profile (Ctrl+Shift+T)", "New Tab with Shell Profile (Ctrl+Shift+T)");
+    public static string ShortcutsTooltip => T("ផ្លូវកាត់ក្តារចុច (Ctrl+Shift+?)", "Keyboard Shortcuts (Ctrl+Shift+?)");
+    public static string SettingsTooltip => T("ការកំណត់ UniShell (Ctrl+,)", "UniShell Settings (Ctrl+,)");
+    public static string HideHintsTooltip => T("លាក់របារជំនួយផ្លូវកាត់ (Ctrl+Shift+H)", "Hide hints bar (Ctrl+Shift+H to toggle)");
+
+    // Bottom shortcut hints bar
+    public static string HintNewTab => T(" ផ្ទាំងថ្មី", " New Tab");
+    public static string HintGrid => T(" ក្រឡា", " Grid");
+    public static string HintSplit => T(" បំបែក", " Split");
+    public static string HintCopyPaste => T(" ចម្លង/បិទភ្ជាប់", " Copy/Paste");
+    public static string HintUnino => T(" unino ខ្មែរ", " unino Khmer");
+    public static string HintSettings => T(" ការកំណត់", " Settings");
+    public static string HintAllShortcuts => T(" ផ្លូវកាត់ទាំងអស់", " All Shortcuts");
+
+    // Theme tooltip
+    public static string ThemeTooltip(AppThemeMode mode) => mode switch
+    {
+        AppThemeMode.Dark => T("ផ្ទៃកម្មវិធី: ងងឹត (ចុចដើម្បីប្តូរ)", "App Theme: Dark (click to switch)"),
+        AppThemeMode.Light => T("ផ្ទៃកម្មវិធី: ភ្លឺ (ចុចដើម្បីប្តូរ)", "App Theme: Light (click to switch)"),
+        _ => T("ផ្ទៃកម្មវិធី: តាមប្រព័ន្ធ (ចុចដើម្បីប្តូរ)", "App Theme: System Default (click to switch)")
+    };
+
+    // Settings Dialog
+    public static string SettingsTitle => T("ការកំណត់ UniShell", "UniShell Settings");
+    public static string Apply => T("អនុវត្ត", "Apply");
+    public static string Cancel => T("បោះបង់", "Cancel");
+    public static string Close => T("បិទ", "Close");
+
+    public static string NavAppearance => T("រូបរាង", "Appearance");
+    public static string NavFonts => T("ពុម្ពអក្សរ និងខ្មែរ", "Fonts & Khmer");
+    public static string NavOhMyPosh => "Oh My Posh";
+    public static string NavUnino => T("កម្មវិធី UniNo", "UniNo Editor");
+    public static string NavAbout => T("អំពីកម្មវិធី", "About");
+
+    public static string SectionAppearanceTitle => T("រូបរាង និងពណ៌", "Appearance & Themes");
+    public static string LanguageHeader => T("ភាសាកម្មវិធី (Language)", "App Language");
+    public static string AppThemeHeader => T("ផ្ទៃកម្មវិធី (WinUI 3)", "App Theme (WinUI 3)");
+    public static string ThemeSystem => T("តាមប្រព័ន្ធ", "System Default");
+    public static string ThemeDark => T("ងងឹត", "Dark");
+    public static string ThemeLight => T("ភ្លឺ", "Light");
+    public static string TerminalThemeHeader => T("ពណ៌ Terminal និង UniNo", "Terminal & UniNo Color Theme");
+    public static string CursorStyleHeader => T("រូបរាងទស្សន៍ទ្រនិច", "Cursor Style");
+
+    public static string SectionFontsTitle => T("ពុម្ពអក្សរ និងភាសាខ្មែរ", "Fonts & Khmer Unicode");
+    public static string PrimaryFontHeader => T("ពុម្ពអក្សរកូដចម្បង (Latin & Icons)", "Primary Monospace / Nerd Font (Latin & Icons)");
+    public static string KhmerFontHeader => T("ពុម្ពអក្សរខ្មែរ (OpenType Shaping)", "Khmer Fallback Font (OpenType Shaping)");
+    public static string FontSizeHeader => T("ទំហំអក្សរ (px)", "Font Size (px)");
+    public static string LineHeightHeader => T("កម្ពស់បន្ទាត់ (ខ្មែរ)", "Line Height (Khmer)");
+    public static string KhmerPreviewHeader => T("ការផ្ទៀងផ្ទាត់ និងមើលពុម្ពអក្សរខ្មែរ", "Khmer Unicode Verification & Preview");
+
+    public static string SectionOmpTitle => T("ពណ៌ Prompt របស់ Oh My Posh", "Oh My Posh Prompt Themes");
+    public static string OmpSearchPlaceholder => T("ស្វែងរក Theme ជាង ១២៥ (ឧ. clean, catppuccin, tokyo)...", "Search 125+ themes (e.g. clean, catppuccin, tokyo, dracula)...");
+    public static string OmpSaveButton => T("រក្សាទុកក្នុង PowerShell Profile", "Save to PowerShell Profile");
+
+    public static string SectionUninoTitle => T("UniNo — កម្មវិធីកែអត្ថបទភាសាខ្មែរ", "UniNo — Khmer Unicode Terminal Editor");
+    public static string SectionUninoDesc => T(
+        "UniNo គឺជាកម្មវិធីកែអត្ថបទបែប nano ដែលបង្កើតឡើងក្នុង C# ដោយគាំទ្រយូនីកូដ UTF-8 និងអក្សរខ្មែរពេញលេញ (ជើងព្យញ្ជនៈ ស្រៈ និងលេខខ្មែរ) ព្រមទាំងប្រើពណ៌តាម Terminal Theme របស់អ្នកដោយស្វ័យប្រវត្តិ។",
+        "UniNo is UniShell's built-in nano-style editor written in C# with native UTF-8 and Khmer orthographic cluster support (Coeng subscripts, split vowels, and Khmer numerals). It automatically uses your selected Terminal Color Theme.");
+    public static string UninoHowToLaunch => T("របៀបបើកប្រើ", "How to Launch");
+    public static string UninoLaunchLine1 => T("• ចុច Ctrl + Shift + N ក្នុង UniShell", "• Press Ctrl + Shift + N inside UniShell");
+    public static string UninoLaunchLine2 => T("• ឬវាយ៖ unino myfile.txt  (ឬ unino ឯកសារ.txt)", "• Or type: unino myfile.txt  (or unino ឯកសារ.txt)");
+    public static string UninoShortcutsHeader => T("ផ្លូវកាត់ក្នុង UniNo", "UniNo Shortcuts");
+
+    public static string SectionAboutTitle => T("អំពី UniShell", "About UniShell");
+    public static string AboutSubtitle => T("UniShell 1.1 — PowerShell Terminal បង្កើតដោយ C# + WinUI 3", "UniShell 1.1 — C# + WinUI 3 PowerShell Terminal");
+    public static string AboutDesc => T(
+        "បង្កើតឡើងដោយប្រើ Windows ConPTY, Win2D / DirectWrite OpenType សម្រាប់អក្សរខ្មែរ (U+1780–U+17FF), ក្រឡា Terminal ច្រើនក្នុងផ្ទាំងតែមួយ, ពណ៌ Theme ចំនួន ១៤, កម្មវិធីប្តូរ Oh My Posh និងកម្មវិធីកែអត្ថបទ UniNo។",
+        "Built with Windows ConPTY, Win2D / DirectWrite OpenType shaping for Khmer Unicode (U+1780–U+17FF), multi-terminal Rows × Cols grid tabs, 14 built-in color themes, Oh My Posh theme switcher, and the UniNo Khmer text editor.");
+    public static string CopyrightLine1 => T("រក្សាសិទ្ធិ © ដោយ agentech", "Copyright © by agentech");
+    public static string CopyrightLine2 => T("អភិវឌ្ឍដោយ agentos", "Developed by agentos");
+
+    // Shortcuts Dialog
+    public static string ShortcutsTitle => T("ផ្លូវកាត់ក្តារចុច UniShell", "UniShell Keyboard Shortcuts");
+    public static string ShortcutsCatTabs => T("ផ្ទាំង និងក្រឡា Terminal ច្រើន", "Tabs & Multi-Terminal Grid");
+    public static string ShortcutsCatTools => T("ការចម្លង ពង្រីក និងឧបករណ៍", "Clipboard, Zoom & Tools");
+    public static string ShortcutsCatUnino => T("កម្មវិធីកែអត្ថបទ UniNo (ភាសាខ្មែរ)", "UniNo Editor (Khmer Unicode, nano-style)");
+}
