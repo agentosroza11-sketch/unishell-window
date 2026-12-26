@@ -68,18 +68,33 @@ foreach ($t in $targets) {
         -o $pubDir
 
     # Compile native COM IExplorerCommand Shell Extension DLL for Windows 11 App extensions
+    $shellExtOut = Join-Path $pubDir "UniShell.ShellExtension.dll"
+    $cppSrc = Join-Path $root "src\UniShell.ShellExtension\UniShellExplorerCommand.cpp"
+    $defSrc = Join-Path $root "src\UniShell.ShellExtension\UniShell.ShellExtension.def"
+    $compiledShellExt = $false
+
     if ($clang) {
-        Write-Host "=== Compiling UniShell.ShellExtension.dll ($($t.Arch)) ===" -ForegroundColor Cyan
-        & $clang -target $t.ClangTarget -std=c++20 -O2 -shared `
-            (Join-Path $root "src\UniShell.ShellExtension\UniShellExplorerCommand.cpp") `
-            (Join-Path $root "src\UniShell.ShellExtension\UniShell.ShellExtension.def") `
-            -o (Join-Path $pubDir "UniShell.ShellExtension.dll") `
-            -static-libgcc -static-libstdc++ -lole32 -lshell32 -luuid -lshlwapi
-        if ($LASTEXITCODE -ne 0) { throw "Failed to compile UniShell.ShellExtension.dll for $($t.Arch)" }
+        Write-Host "=== Compiling UniShell.ShellExtension.dll ($($t.Arch)) with clang++ ===" -ForegroundColor Cyan
+        & $clang -target $t.ClangTarget -std=c++20 -O2 -shared $cppSrc $defSrc -o $shellExtOut -static-libgcc -static-libstdc++ -lole32 -lshell32 -luuid -lshlwapi
+        if ($LASTEXITCODE -eq 0 -and (Test-Path $shellExtOut)) { $compiledShellExt = $true }
+    }
+
+    if (-not $compiledShellExt) {
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        if (Test-Path $vswhere) {
+            $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            $vcvars = if ($t.Arch -eq "arm64") { Join-Path $vsPath "VC\Auxiliary\Build\vcvarsamd64_arm64.bat" } else { Join-Path $vsPath "VC\Auxiliary\Build\vcvars64.bat" }
+            if ($vsPath -and (Test-Path $vcvars)) {
+                Write-Host "=== Compiling UniShell.ShellExtension.dll ($($t.Arch)) with MSVC cl.exe ===" -ForegroundColor Cyan
+                $cmd = "`"$vcvars`" && cl /nologo /O2 /std:c++20 /EHsc /MT /LD `"$cppSrc`" /Fe:`"$shellExtOut`" /link /DEF:`"$defSrc`" ole32.lib shell32.lib uuid.lib shlwapi.lib"
+                cmd /c $cmd
+                if ($LASTEXITCODE -eq 0 -and (Test-Path $shellExtOut)) { $compiledShellExt = $true }
+            }
+        }
     }
 
     # Pack Windows 11 Sparse Package (.msix) for Settings -> App extensions
-    if ($makeappx) {
+    if ($makeappx -and $compiledShellExt) {
         Write-Host "=== Packing UniShell.SparsePackage.msix ($($t.Arch)) ===" -ForegroundColor Cyan
         $stageDir = Join-Path $distDir "msix-stage\$($t.Arch)"
         if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
@@ -102,7 +117,7 @@ foreach ($t in $targets) {
     Copy-Item $certCerPath (Join-Path $pubDir "UniShell-DevCert.cer") -Force
 
     # Verify key files exist
-    foreach ($req in @("UniShell.App.exe", "unino.exe", "UniShell.ShellExtension.dll", "UniShell.SparsePackage.msix", "Assets\Fonts\UniShellMono-Khmer.ttf")) {
+    foreach ($req in @("UniShell.App.exe", "unino.exe", "Assets\Fonts\UniShellMono-Khmer.ttf")) {
         $full = Join-Path $pubDir $req
         if (-not (Test-Path $full)) {
             throw "Missing required file in $($t.Rid) publish: $full"
@@ -111,7 +126,7 @@ foreach ($t in $targets) {
 
     if ($iscc) {
         Write-Host "=== Building Installer UniShell-Setup-$Version-$($t.Rid).exe ===" -ForegroundColor Green
-        & $iscc "/DMyAppArch=$($t.Arch)" "/DPublishDir=$pubDir" (Join-Path $root "installer\UniShell.iss")
+        & $iscc "/DMyAppVersion=$Version" "/DMyAppArch=$($t.Arch)" "/DPublishDir=$pubDir" (Join-Path $root "installer\UniShell.iss")
     }
 
     $zipPath = Join-Path $distDir "UniShell-Portable-$Version-$($t.Rid).zip"

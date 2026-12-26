@@ -10,7 +10,9 @@
 #endif
 
 #define MyAppName "UniShell"
-#define MyAppVersion "1.1.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.1.0"
+#endif
 #define MyAppPublisher "agentech (developed by agentos)"
 #define MyAppExeName "UniShell.App.exe"
 
