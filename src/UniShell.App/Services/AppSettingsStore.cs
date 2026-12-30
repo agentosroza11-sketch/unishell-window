@@ -14,10 +14,10 @@ public static class AppSettingsStore
         public string AppTheme { get; set; } = "System";
         public string Language { get; set; } = "Khmer";
         public string TerminalTheme { get; set; } = "UniShell Dark";
-        public string PrimaryFontFamily { get; set; } = FontFallbackManager.BundledFontDisplayName;
-        public string KhmerFontFamily { get; set; } = FontFallbackManager.BundledFontDisplayName;
-        public float FontSize { get; set; } = 15f;
-        public float LineHeightMultiplier { get; set; } = 1.45f;
+        public string PrimaryFontFamily { get; set; } = "Segoe UI";
+        public string KhmerFontFamily { get; set; } = "AgentosUI";
+        public float FontSize { get; set; } = 11f;
+        public float LineHeightMultiplier { get; set; } = 1.15f;
         public string CursorStyle { get; set; } = "Bar";
     }
 

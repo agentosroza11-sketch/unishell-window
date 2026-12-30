@@ -24,14 +24,14 @@ public sealed class TerminalRenderOptions
 {
     public AppThemeMode AppTheme { get; set; } = AppThemeMode.System;
     public AppLanguage Language { get; set; } = AppLanguage.Khmer;
-    public string PrimaryFontFamily { get; set; } = FontFallbackManager.BundledFontDisplayName;
-    public string KhmerFontFamily { get; set; } = FontFallbackManager.BundledFontDisplayName;
-    public float FontSize { get; set; } = 15f;
+    public string PrimaryFontFamily { get; set; } = "Segoe UI";
+    public string KhmerFontFamily { get; set; } = "AgentosUI";
+    public float FontSize { get; set; } = 11f;
     /// <summary>
     /// Extra vertical line-height multiplier so stacked Khmer Coeng subscripts and above/below
     /// vowels render without top or bottom clipping.
     /// </summary>
-    public float LineHeightMultiplier { get; set; } = 1.45f;
+    public float LineHeightMultiplier { get; set; } = 1.15f;
     public CursorStyle CursorStyle { get; set; } = CursorStyle.Bar;
     public ThemePalette Theme { get; set; } = ThemePalette.UniShellDark;
     public float HorizontalPadding { get; set; } = 10f;

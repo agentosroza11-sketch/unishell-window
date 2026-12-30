@@ -464,7 +464,7 @@
                                 BorderThickness="1">
                             <StackPanel Spacing="8">
                                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                    <Image Source="ms-appx:///Assets/UniShell.png" Width="32" Height="32" />
+                                    <Image Source="Assets/UniShell.png" Width="32" Height="32" />
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock x:Name="AboutSubtitleText" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                                         <TextBlock Text="Windows 11 Fluent Design • WinUI 3 • ConPTY" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
