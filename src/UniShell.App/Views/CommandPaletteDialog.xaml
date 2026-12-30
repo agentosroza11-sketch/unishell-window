@@ -4,82 +4,77 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     CornerRadius="16"
+    FontSize="11"
     CloseButtonText="បិទ"
     DefaultButton="Close">
 
     <ContentDialog.Resources>
-        <x:Double x:Key="ContentDialogMaxWidth">580</x:Double>
+        <x:Double x:Key="ContentDialogMaxWidth">540</x:Double>
         <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
         <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+        <x:Double x:Key="ControlContentThemeFontSize">11</x:Double>
     </ContentDialog.Resources>
 
     <ContentDialog.Title>
-        <Grid HorizontalAlignment="Stretch" MinWidth="480" Margin="0,0,0,4">
+        <Grid HorizontalAlignment="Stretch" MinWidth="460" Margin="0,0,0,2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border Width="28" Height="28" CornerRadius="8"
+            <Border Width="26" Height="26" CornerRadius="7"
                     Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                     Margin="0,0,10,0" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xE721;" FontSize="14"
+                <FontIcon Glyph="&#xE721;" FontSize="13"
                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
             </Border>
             <TextBlock x:Name="DialogTitleText"
                        Grid.Column="1"
                        Text="Command Palette"
-                       Style="{ThemeResource SubtitleTextBlockStyle}"
+                       FontSize="15"
+                       FontWeight="SemiBold"
                        VerticalAlignment="Center" />
             <Button x:Name="ModalCloseButton"
                     Grid.Column="2"
                     Click="ModalCloseButton_Click"
-                    Width="32" Height="32"
-                    CornerRadius="16"
+                    Width="28" Height="28"
+                    CornerRadius="14"
                     Padding="0"
                     Background="Transparent"
                     BorderThickness="0">
-                <FontIcon Glyph="&#xE8BB;" FontSize="12" />
+                <FontIcon Glyph="&#xE8BB;" FontSize="11" />
             </Button>
         </Grid>
     </ContentDialog.Title>
 
-    <StackPanel Spacing="10" Width="496">
+    <StackPanel Spacing="8" Width="476">
         <TextBox x:Name="FilterBox"
-                 CornerRadius="8"
+                 FontSize="11"
+                 CornerRadius="7"
                  PlaceholderText="វាយឈ្មោះពាក្យបញ្ជា ឬ Theme... / Type a command or theme..."
                  TextChanged="FilterBox_TextChanged"
                  KeyDown="FilterBox_KeyDown" />
 
-        <Border CornerRadius="10"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                Padding="4">
+        <Border Style="{StaticResource UniShellSettingsCardStyle}" Padding="4">
             <ListView x:Name="CommandList"
-                      Height="316"
+                      Height="304"
+                      FontSize="11"
                       SelectionMode="Single"
                       IsItemClickEnabled="True"
                       ItemClick="CommandList_ItemClick">
                 <ListView.ItemTemplate>
                     <DataTemplate>
-                        <Grid Padding="6,7">
+                        <Grid Padding="6,5">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Title}" FontSize="11" VerticalAlignment="Center" />
                             <Border Grid.Column="1"
-                                    CornerRadius="5"
-                                    Padding="7,2"
-                                    Margin="12,0,0,0"
-                                    Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                    BorderThickness="1"
-                                    VerticalAlignment="Center">
+                                    Style="{StaticResource UniShellKeycapBorderStyle}"
+                                    Margin="10,0,0,0">
                                 <TextBlock Text="{Binding Shortcut}"
-                                           FontFamily="Consolas"
-                                           FontSize="11"
+                                           Style="{StaticResource UniShellKeycapTextStyle}"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </Border>
                         </Grid>

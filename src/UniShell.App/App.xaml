@@ -15,10 +15,10 @@
             <FontFamily x:Key="ContentControlThemeFontFamily">AgentosUI, Segoe UI Variable, Segoe UI</FontFamily>
             <FontFamily x:Key="UniShellUiFontFamily">AgentosUI, Segoe UI Variable, Segoe UI</FontFamily>
 
-            <!-- Shared Fluent Keycap Badge Styles (rounded rectangles, theme-aware) -->
+            <!-- Shared Fluent Keycap Badge Styles (compact 10px for 11px modal UI) -->
             <Style x:Key="UniShellKeycapBorderStyle" TargetType="Border">
-                <Setter Property="CornerRadius" Value="6" />
-                <Setter Property="Padding" Value="7,2" />
+                <Setter Property="CornerRadius" Value="5" />
+                <Setter Property="Padding" Value="6,2" />
                 <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
@@ -27,15 +27,15 @@
 
             <Style x:Key="UniShellKeycapTextStyle" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="Consolas" />
-                <Setter Property="FontSize" Value="11" />
+                <Setter Property="FontSize" Value="10" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
             </Style>
 
-            <!-- Shared Windows 11 SettingsCard Container Style -->
+            <!-- Shared Windows 11 SettingsCard Container Style (compact modal rhythm) -->
             <Style x:Key="UniShellSettingsCardStyle" TargetType="Border">
-                <Setter Property="CornerRadius" Value="10" />
-                <Setter Property="Padding" Value="14,12" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="12,9" />
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
