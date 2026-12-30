@@ -40,6 +40,7 @@ public sealed class TerminalBuffer
     public int ScrollTop { get; private set; }
     public int ScrollBottom { get; private set; }
     public CellAttributes CurrentAttributes { get; set; } = CellAttributes.Default;
+    public string? CurrentHyperlinkUri { get; set; }
     public string Title { get; private set; } = "UniShell — PowerShell";
     public string? WorkingDirectory { get; private set; }
 
@@ -162,12 +163,13 @@ public sealed class TerminalBuffer
             {
                 Text = rune.ToString(),
                 Attributes = CurrentAttributes,
-                Width = width
+                Width = width,
+                HyperlinkUri = CurrentHyperlinkUri
             };
 
             if (width == 2 && CursorCol + 1 < Columns)
             {
-                grid[CursorRow][CursorCol + 1] = TerminalCell.Continuation(CurrentAttributes);
+                grid[CursorRow][CursorCol + 1] = TerminalCell.Continuation(CurrentAttributes, CurrentHyperlinkUri);
             }
 
             CursorCol += width;
@@ -705,6 +707,261 @@ public sealed class TerminalBuffer
 
             return sb.ToString().TrimEnd();
         }
+    }
+
+    /// <summary>
+    /// Returns the OSC 8 hyperlink URI and inclusive-start / exclusive-end column span on the
+    /// clicked visual row if the cell is part of an OSC 8 hyperlink.
+    /// </summary>
+    public (string Uri, int StartCol, int EndCol)? GetHyperlinkAt(int visualRow, int col, int scrollOffsetFromBottom = 0)
+    {
+        lock (_lock)
+        {
+            TerminalCell[]? row = TryGetRowInternal(visualRow, scrollOffsetFromBottom);
+            if (row is null || row.Length == 0)
+            {
+                return null;
+            }
+
+            int idx = Math.Clamp(col, 0, row.Length - 1);
+            if (row[idx].Width == 0 && idx > 0)
+            {
+                idx--;
+            }
+
+            string? uri = row[idx].HyperlinkUri;
+            if (string.IsNullOrEmpty(uri))
+            {
+                return null;
+            }
+
+            int start = idx;
+            while (start > 0 && string.Equals(row[start - 1].HyperlinkUri, uri, StringComparison.Ordinal))
+            {
+                start--;
+            }
+
+            int end = idx + Math.Max(1, (int)row[idx].Width);
+            while (end < row.Length && string.Equals(row[end].HyperlinkUri, uri, StringComparison.Ordinal))
+            {
+                end++;
+            }
+
+            return (uri, start, Math.Min(end, row.Length));
+        }
+    }
+
+    /// <summary>
+    /// Returns the contiguous styled run (identical foreground/background/flags, e.g. blue underlined text)
+    /// containing the clicked cell, useful for resolving unquoted styled file paths that contain spaces.
+    /// </summary>
+    public TerminalStyledSpan? GetStyledSpanAt(int visualRow, int col, int scrollOffsetFromBottom = 0)
+    {
+        lock (_lock)
+        {
+            TerminalCell[]? row = TryGetRowInternal(visualRow, scrollOffsetFromBottom);
+            if (row is null || row.Length == 0)
+            {
+                return null;
+            }
+
+            int idx = Math.Clamp(col, 0, row.Length - 1);
+            if (row[idx].Width == 0 && idx > 0)
+            {
+                idx--;
+            }
+
+            CellAttributes attrs = row[idx].Attributes;
+            int start = idx;
+            while (start > 0 && row[start - 1].Attributes == attrs)
+            {
+                start--;
+            }
+
+            int end = idx + Math.Max(1, (int)row[idx].Width);
+            while (end < row.Length && row[end].Attributes == attrs)
+            {
+                end++;
+            }
+
+            var sb = new StringBuilder(end - start);
+            for (int c = start; c < Math.Min(end, row.Length); c++)
+            {
+                if (row[c].Width == 0)
+                {
+                    continue;
+                }
+
+                sb.Append(row[c].Text);
+            }
+
+            return new TerminalStyledSpan(sb.ToString(), start, Math.Min(end, row.Length), attrs);
+        }
+    }
+
+    /// <summary>
+    /// Builds a logical line around the clicked cell, joining soft-wrapped adjacent rows when text
+    /// runs flush against the terminal margin, and records exact char-to-cell mappings so Khmer
+    /// multi-code-unit clusters and wrapped file paths map accurately back to columns.
+    /// </summary>
+    public TerminalLogicalLine? GetLogicalLineAt(int visualRow, int col, int scrollOffsetFromBottom = 0)
+    {
+        lock (_lock)
+        {
+            int sbCount = _usingAltScreen ? 0 : _scrollback.Count;
+            int clampedOffset = Math.Clamp(scrollOffsetFromBottom, 0, sbCount);
+            int totalLines = sbCount + Rows;
+            int centerVirtual = sbCount - clampedOffset + visualRow;
+            if (centerVirtual < 0 || centerVirtual >= totalLines)
+            {
+                return null;
+            }
+
+            int firstVirtual = centerVirtual;
+            for (int step = 0; step < 4 && firstVirtual > 0; step++)
+            {
+                TerminalCell[] prevRow = GetVirtualRowInternal(firstVirtual - 1, sbCount);
+                TerminalCell[] currRow = GetVirtualRowInternal(firstVirtual, sbCount);
+                if (IsLikelySoftWrapped(prevRow, currRow))
+                {
+                    firstVirtual--;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            int lastVirtual = centerVirtual;
+            for (int step = 0; step < 4 && lastVirtual + 1 < totalLines; step++)
+            {
+                TerminalCell[] currRow = GetVirtualRowInternal(lastVirtual, sbCount);
+                TerminalCell[] nextRow = GetVirtualRowInternal(lastVirtual + 1, sbCount);
+                if (IsLikelySoftWrapped(currRow, nextRow))
+                {
+                    lastVirtual++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            var sb = new StringBuilder(Columns * (lastVirtual - firstVirtual + 1));
+            var charRows = new List<int>(Columns);
+            var charStartCols = new List<int>(Columns);
+            var charEndCols = new List<int>(Columns);
+            int clickedCharIndex = -1;
+
+            for (int vIdx = firstVirtual; vIdx <= lastVirtual; vIdx++)
+            {
+                TerminalCell[] row = GetVirtualRowInternal(vIdx, sbCount);
+                int vRow = vIdx - (sbCount - clampedOffset);
+                int limit = vIdx == lastVirtual ? FindTrimmedRowLength(row) : row.Length;
+
+                for (int c = 0; c < limit; c++)
+                {
+                    if (row[c].Width == 0)
+                    {
+                        continue;
+                    }
+
+                    int cellWidth = Math.Max(1, (int)row[c].Width);
+                    int cellEnd = Math.Min(row.Length, c + cellWidth);
+                    string cellText = string.IsNullOrEmpty(row[c].Text) ? " " : row[c].Text;
+
+                    if (vRow == visualRow && clickedCharIndex < 0 && col >= c && col < cellEnd)
+                    {
+                        clickedCharIndex = sb.Length;
+                    }
+
+                    for (int k = 0; k < cellText.Length; k++)
+                    {
+                        sb.Append(cellText[k]);
+                        charRows.Add(vRow);
+                        charStartCols.Add(c);
+                        charEndCols.Add(cellEnd);
+                    }
+                }
+            }
+
+            if (sb.Length == 0)
+            {
+                return null;
+            }
+
+            if (clickedCharIndex < 0)
+            {
+                return null;
+            }
+
+            return new TerminalLogicalLine(
+                sb.ToString(),
+                visualRow,
+                clickedCharIndex,
+                charRows.ToArray(),
+                charStartCols.ToArray(),
+                charEndCols.ToArray());
+        }
+    }
+
+    private TerminalCell[]? TryGetRowInternal(int visualRow, int scrollOffsetFromBottom)
+    {
+        int sbCount = _usingAltScreen ? 0 : _scrollback.Count;
+        int clampedOffset = Math.Clamp(scrollOffsetFromBottom, 0, sbCount);
+        int virtualIndex = sbCount - clampedOffset + visualRow;
+        if (virtualIndex < 0 || virtualIndex >= sbCount + Rows)
+        {
+            return null;
+        }
+
+        return GetVirtualRowInternal(virtualIndex, sbCount);
+    }
+
+    private TerminalCell[] GetVirtualRowInternal(int virtualIndex, int sbCount) =>
+        virtualIndex < sbCount
+            ? _scrollback[virtualIndex]
+            : ActiveGrid[virtualIndex - sbCount];
+
+    private static bool IsLikelySoftWrapped(TerminalCell[] upperRow, TerminalCell[] lowerRow)
+    {
+        if (upperRow.Length == 0 || lowerRow.Length == 0)
+        {
+            return false;
+        }
+
+        int lastIdx = upperRow.Length - 1;
+        if (upperRow[lastIdx].Width == 0 && lastIdx > 0)
+        {
+            lastIdx--;
+        }
+
+        bool upperEndsNonSpace = !string.IsNullOrWhiteSpace(upperRow[lastIdx].Text);
+        bool lowerStartsNonSpace = !string.IsNullOrWhiteSpace(lowerRow[0].Text);
+        return upperEndsNonSpace && lowerStartsNonSpace;
+    }
+
+    private static int FindTrimmedRowLength(TerminalCell[] row)
+    {
+        int end = row.Length;
+        while (end > 0)
+        {
+            if (row[end - 1].Width == 0)
+            {
+                end--;
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(row[end - 1].Text))
+            {
+                end--;
+                continue;
+            }
+
+            break;
+        }
+
+        return end;
     }
 
     /// <summary>

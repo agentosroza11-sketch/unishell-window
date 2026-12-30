@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -78,10 +79,21 @@ public sealed partial class SettingsDialog : ContentDialog
         SidebarLanguageText.Text = AppStrings.T("ភាសា៖ ខ្មែរ", "Lang: English");
 
         SectionAppearanceHeader.Text = AppStrings.SectionAppearanceTitle;
-        LanguageCombo.Header = AppStrings.LanguageHeader;
-        AppThemeCombo.Header = AppStrings.AppThemeHeader;
-        ThemeCombo.Header = AppStrings.TerminalThemeHeader;
-        CursorStyleCombo.Header = AppStrings.CursorStyleHeader;
+        LanguageRowTitle.Text = AppStrings.LanguageHeader;
+        LanguageRowSubtitle.Text = AppStrings.LanguageSubtitle;
+        AppThemeRowTitle.Text = AppStrings.AppThemeHeader;
+        AppThemeRowSubtitle.Text = AppStrings.AppThemeSubtitle;
+        TerminalThemeRowTitle.Text = AppStrings.TerminalThemeHeader;
+        TerminalThemeRowSubtitle.Text = AppStrings.TerminalThemeSubtitle;
+        CursorStyleRowTitle.Text = AppStrings.CursorStyleHeader;
+        CursorStyleRowSubtitle.Text = AppStrings.CursorStyleSubtitle;
+
+        ClipboardMediaTitleText.Text = AppStrings.ClipboardMediaTitle;
+        ClipboardMediaDescText.Text = AppStrings.ClipboardMediaDesc;
+        ClipboardMediaPathText.Text = ClipboardMediaService.ClipsDirectory;
+        OpenClipsFolderText.Text = AppStrings.ClipboardMediaOpenFolder;
+        ClearClipsText.Text = AppStrings.ClipboardMediaClear;
+        RefreshClipsCount();
 
         int themeIdx = currentThemeMode switch
         {
@@ -93,8 +105,10 @@ public sealed partial class SettingsDialog : ContentDialog
         AppThemeCombo.SelectedIndex = themeIdx;
 
         SectionFontsHeader.Text = AppStrings.SectionFontsTitle;
-        PrimaryFontCombo.Header = AppStrings.PrimaryFontHeader;
-        KhmerFontCombo.Header = AppStrings.KhmerFontHeader;
+        PrimaryFontRowTitle.Text = AppStrings.PrimaryFontHeader;
+        PrimaryFontRowSubtitle.Text = AppStrings.PrimaryFontSubtitle;
+        KhmerFontRowTitle.Text = AppStrings.KhmerFontHeader;
+        KhmerFontRowSubtitle.Text = AppStrings.KhmerFontSubtitle;
         FontSizeBox.Header = AppStrings.FontSizeHeader;
         LineHeightBox.Header = AppStrings.LineHeightHeader;
         KhmerPreviewHeaderText.Text = AppStrings.KhmerPreviewHeader;
@@ -121,6 +135,35 @@ public sealed partial class SettingsDialog : ContentDialog
     private void ModalCloseButton_Click(object sender, RoutedEventArgs e)
     {
         Hide();
+    }
+
+    private void RefreshClipsCount()
+    {
+        ClipboardMediaCountText.Text = AppStrings.ClipboardMediaCount(ClipboardMediaService.GetClipsCount());
+    }
+
+    private void OpenClipsFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(ClipboardMediaService.ClipsDirectory);
+            Process.Start(new ProcessStartInfo("explorer.exe", ClipboardMediaService.ClipsDirectory)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+        }
+    }
+
+    private void ClearClipsButton_Click(object sender, RoutedEventArgs e)
+    {
+        int removed = ClipboardMediaService.ClearAllClips();
+        RefreshClipsCount();
+        ClipboardMediaInfoBar.Severity = InfoBarSeverity.Success;
+        ClipboardMediaInfoBar.Message = AppStrings.ClipboardMediaCleared(removed);
+        ClipboardMediaInfoBar.IsOpen = true;
     }
 
     private void SidebarLanguageButton_Click(object sender, RoutedEventArgs e)

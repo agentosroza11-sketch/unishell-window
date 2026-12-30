@@ -56,7 +56,7 @@ UniShell/
 | `Alt + Arrows` | Move focus across Multi-Terminal Grid panes |
 | `Ctrl + Shift + Z` | Zoom / unzoom active pane |
 | `Drag / 2×Click / 3×Click` + `Right-Click` | Select text / word / line & Right-click to copy |
-| `Ctrl + Click` | Open HTTP/HTTPS URL in browser |
+| `Ctrl + Click` | Open file links (PDF, PNG, code, folders) with default Windows app or URLs in browser |
 | `Ctrl + Shift + T` | New terminal tab |
 | `Ctrl + Shift + W` | Close active tab |
 | `Ctrl + Tab` / `Ctrl + Shift + Tab` | Next / Previous tab |
@@ -91,9 +91,17 @@ dotnet test tests\UniShell.Tests\UniShell.Tests.csproj -p:Platform=x64
 ```
 
 ### Build x64 & ARM64 Installers + Portable ZIPs
-Requires Inno Setup (`ISCC.exe`), Windows SDK (`makeappx.exe`, `signtool.exe`), and `clang++` (for the native shell extension DLL):
+Requires Inno Setup (`ISCC.exe`), Windows SDK (`makeappx.exe`, `signtool.exe`), and `clang++` or MSVC (for the native shell extension DLL):
 ```powershell
-.\tools\build-installers.ps1
+# Build both x64 and ARM64 installers (default)
+.\build.ps1
+.\build.ps1 -Arch both
+
+# Build x64 only
+.\build.ps1 -Arch x64
+
+# Build ARM64 only
+.\build.ps1 -Arch arm64
 ```
 Outputs are created in `dist/`:
 - `UniShell-Setup-1.2.0-win-x64.exe` & `UniShell-Setup-1.2.0-win-arm64.exe`

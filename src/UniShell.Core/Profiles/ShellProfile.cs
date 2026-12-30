@@ -36,6 +36,7 @@ public sealed class ShellProfile
             "$env:COLORTERM = 'truecolor'; " +
             $"$env:PATH = '{appDir};' + $env:PATH; " +
             "if (Get-Module PSReadLine) { Set-PSReadLineKeyHandler -Key 'Ctrl+j' -Function AddLine -ErrorAction SilentlyContinue }; " +
+            "$__up = $function:prompt; function global:prompt { $r = if ($__up) { & $__up } else { 'PS ' + $executionContext.SessionState.Path.CurrentLocation + '> ' }; $p = $executionContext.SessionState.Path.CurrentLocation; if ($p.Provider.Name -eq 'FileSystem') { '' + [char]27 + ']9;9;' + $p.ProviderPath + [char]7 + $r } else { $r } }; " +
             "chcp 65001 > $null\"";
 
         string? pwshPath = FindExecutableOnPath("pwsh.exe");

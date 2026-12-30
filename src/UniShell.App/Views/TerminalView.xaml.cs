@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using System.Diagnostics;
 using Microsoft.Graphics.Canvas.UI;
 using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Input;
@@ -28,12 +28,17 @@ public sealed partial class TerminalView : UserControl, IDisposable
     private readonly TerminalRenderer _renderer;
     private readonly DispatcherTimer _blinkTimer;
     private readonly DispatcherTimer _toastTimer;
+    private readonly InputSystemCursor _ibeamCursor;
+    private readonly InputSystemCursor _handCursor;
 
     private ConPtySession? _session;
     private int _scrollOffset;
     private bool _cursorBlinkOn = true;
     private bool _isSelecting;
     private TerminalSelection? _selection;
+    private TerminalLinkHighlight? _hoveredLink;
+    private (int Row, int Col) _lastHoverCell = (-1, -1);
+    private Windows.Foundation.Point? _lastPointerPosition;
     private DateTime _lastLeftClickTime = DateTime.MinValue;
     private (int Row, int Col) _lastLeftClickCell = (-1, -1);
     private int _clickCount;
@@ -41,8 +46,6 @@ public sealed partial class TerminalView : UserControl, IDisposable
     private bool _disposed;
     private List<(int ScrollOffset, int VisualRow)> _searchMatches = new();
     private int _searchMatchIndex = -1;
-
-    private static readonly Regex UrlRegex = new(@"https?://[^\s<>""'\)\]]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public string? CurrentWorkingDirectory => _buffer.WorkingDirectory ?? _workingDirectory;
     public bool IsSearchOpen => SearchOverlay.Visibility == Visibility.Visible;
@@ -82,7 +85,9 @@ public sealed partial class TerminalView : UserControl, IDisposable
             CopiedToast.Visibility = Visibility.Collapsed;
         };
 
-        ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.IBeam);
+        _ibeamCursor = InputSystemCursor.Create(InputSystemCursorShape.IBeam);
+        _handCursor = InputSystemCursor.Create(InputSystemCursorShape.Hand);
+        ProtectedCursor = _ibeamCursor;
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -251,12 +256,16 @@ public sealed partial class TerminalView : UserControl, IDisposable
         pkg.SetText(text);
         Clipboard.SetContent(pkg);
         Clipboard.Flush();
+        ShowToast(AppStrings.T("✓ បានចម្លង", "✓ Copied"));
+        return true;
+    }
 
-        CopiedToastText.Text = AppStrings.T("✓ បានចម្លង", "✓ Copied");
+    private void ShowToast(string message)
+    {
+        CopiedToastText.Text = message;
         CopiedToast.Visibility = Visibility.Visible;
         _toastTimer.Stop();
         _toastTimer.Start();
-        return true;
     }
 
     public async Task PasteAsync()
@@ -264,6 +273,23 @@ public sealed partial class TerminalView : UserControl, IDisposable
         try
         {
             DataPackageView content = Clipboard.GetContent();
+
+            // 1. Snipping Tool screenshots (Bitmap -> PNG) or copied video/image files (StorageItems)
+            ClipboardMediaResult? media = await ClipboardMediaService.TryExtractMediaAsync(content);
+            if (media is not null)
+            {
+                SendText(media.FormattedTerminalText);
+                string toast = media.Kind switch
+                {
+                    ClipboardMediaKind.Image => AppStrings.T($"✓ បានបិទភ្ជាប់រូបភាព៖ {media.DisplayLabel}", $"✓ Pasted image: {media.DisplayLabel}"),
+                    ClipboardMediaKind.Video => AppStrings.T($"✓ បានបិទភ្ជាប់វីដេអូ៖ {media.DisplayLabel}", $"✓ Pasted video: {media.DisplayLabel}"),
+                    _ => AppStrings.T($"✓ បានបិទភ្ជាប់ឯកសារ៖ {media.DisplayLabel}", $"✓ Pasted file: {media.DisplayLabel}")
+                };
+                ShowToast(toast);
+                return;
+            }
+
+            // 2. Standard UTF-8 / Khmer text paste
             if (!content.Contains(StandardDataFormats.Text))
             {
                 return;
@@ -284,6 +310,33 @@ public sealed partial class TerminalView : UserControl, IDisposable
             else
             {
                 SendText(normalized);
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private void RootGrid_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            e.DragUIOverride.Caption = AppStrings.T("ទម្លាក់ដើម្បីបិទភ្ជាប់ទីតាំងឯកសារ", "Drop to paste file path");
+            e.DragUIOverride.IsCaptionVisible = true;
+        }
+    }
+
+    private async void RootGrid_Drop(object sender, DragEventArgs e)
+    {
+        try
+        {
+            ClipboardMediaResult? media = await ClipboardMediaService.TryExtractMediaAsync(e.DataView);
+            if (media is not null)
+            {
+                SendText(media.FormattedTerminalText);
+                ShowToast(AppStrings.T($"✓ បានបិទភ្ជាប់៖ {media.DisplayLabel}", $"✓ Dropped: {media.DisplayLabel}"));
+                FocusInput();
             }
         }
         catch
@@ -375,7 +428,7 @@ public sealed partial class TerminalView : UserControl, IDisposable
         try
         {
             TerminalSnapshot snapshot = _buffer.CreateSnapshot(_scrollOffset);
-            _renderer.Render(args.DrawingSession, sender, snapshot, _selection, _cursorBlinkOn);
+            _renderer.Render(args.DrawingSession, sender, snapshot, _selection, _cursorBlinkOn, _hoveredLink);
         }
         catch (Exception ex)
         {
@@ -403,6 +456,14 @@ public sealed partial class TerminalView : UserControl, IDisposable
         await HandleSpecialKeyAsync(e);
     }
 
+    private void TerminalView_PreviewKeyUp(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Control)
+        {
+            ClearHoveredLink();
+        }
+    }
+
     private void TerminalView_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
     {
         // Safety net: if focus was on TerminalView instead of ImeInputProxy, still forward Unicode/Khmer chars!
@@ -428,6 +489,12 @@ public sealed partial class TerminalView : UserControl, IDisposable
 
     private async Task HandleSpecialKeyAsync(KeyRoutedEventArgs e)
     {
+        if (e.Key == VirtualKey.Control && _lastPointerPosition is { } pt)
+        {
+            _lastHoverCell = (-1, -1);
+            UpdateLinkHoverAt(pt);
+        }
+
         bool ctrl = IsKeyDown(VirtualKey.Control);
         bool alt = IsKeyDown(VirtualKey.Menu);
         bool shift = IsKeyDown(VirtualKey.Shift);
@@ -517,16 +584,14 @@ public sealed partial class TerminalView : UserControl, IDisposable
             var pt = e.GetCurrentPoint(TerminalCanvas).Position;
             (int cellRow, int cellCol) = _renderer.HitTestCell((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
 
-            // Ctrl + Click opens any HTTP/HTTPS URL under the cursor
-            if (IsKeyDown(VirtualKey.Control))
+            // Ctrl + Click opens OSC 8 links, web URLs, and local files/folders (PDF, PNG, code, etc.)
+            // with the default Windows application.
+            if (IsKeyDown(VirtualKey.Control)
+                && TryResolveLinkAtCell(cellRow, cellCol, allowUncProbe: true, out TerminalLinkTarget? link)
+                && link is not null)
             {
-                string lineText = _buffer.GetLineText(cellRow, _scrollOffset);
-                if (TryFindUrlAtColumn(lineText, cellCol, out string url)
-                    && Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
-                {
-                    await Launcher.LaunchUriAsync(uri);
-                    return;
-                }
+                await OpenTerminalLinkAsync(link);
+                return;
             }
 
             // Detect double-click (select word) and triple-click (select full line)
@@ -563,32 +628,168 @@ public sealed partial class TerminalView : UserControl, IDisposable
         }
     }
 
-    private static bool TryFindUrlAtColumn(string lineText, int col, out string url)
+    private bool TryResolveLinkAtCell(int cellRow, int cellCol, bool allowUncProbe, out TerminalLinkTarget? target)
     {
-        foreach (Match match in UrlRegex.Matches(lineText))
+        target = null;
+
+        // 1. Prefer explicit OSC 8 hyperlink metadata stored on the clicked cell
+        var osc8 = _buffer.GetHyperlinkAt(cellRow, cellCol, _scrollOffset);
+        if (osc8 is { } h
+            && TerminalLinkDetector.TryResolveOsc8Link(
+                h.Uri,
+                h.StartCol,
+                h.EndCol,
+                _buffer.WorkingDirectory,
+                out target,
+                fallbackWorkingDirectory: _workingDirectory,
+                allowUncProbe: allowUncProbe))
         {
-            if (col >= match.Index && col <= match.Index + match.Length)
-            {
-                url = match.Value.TrimEnd('.', ',', ';', ')');
-                return true;
-            }
+            return true;
         }
 
-        url = string.Empty;
-        return false;
+        // 2. Fall back to URL, file:// URI, quoted/unquoted local path, or blue/styled span detection
+        TerminalLogicalLine? logicalLine = _buffer.GetLogicalLineAt(cellRow, cellCol, _scrollOffset);
+        if (logicalLine is null)
+        {
+            return false;
+        }
+
+        TerminalStyledSpan? styledSpan = _buffer.GetStyledSpanAt(cellRow, cellCol, _scrollOffset);
+        return TerminalLinkDetector.TryDetectLink(
+            logicalLine,
+            styledSpan,
+            cellCol,
+            _buffer.WorkingDirectory,
+            out target,
+            fallbackWorkingDirectory: _workingDirectory,
+            allowUncProbe: allowUncProbe);
+    }
+
+    private async Task OpenTerminalLinkAsync(TerminalLinkTarget link)
+    {
+        if (link.Kind == TerminalLinkKind.WebUrl)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(link.ResolvedTarget) { UseShellExecute = true });
+            }
+            catch
+            {
+                if (Uri.TryCreate(link.ResolvedTarget, UriKind.Absolute, out Uri? uri))
+                {
+                    await Launcher.LaunchUriAsync(uri);
+                }
+            }
+
+            ShowToast(AppStrings.T($"↗ បើកតំណ៖ {link.DisplayLabel}", $"↗ Opened link: {link.DisplayLabel}"));
+            return;
+        }
+
+        if (!link.Exists)
+        {
+            ShowToast(AppStrings.T($"⚠ រកមិនឃើញឯកសារ៖ {link.DisplayLabel}", $"⚠ File not found: {link.DisplayLabel}"));
+            return;
+        }
+
+        try
+        {
+            string? workingDir = link.Kind == TerminalLinkKind.LocalDirectory
+                ? link.ResolvedTarget
+                : Path.GetDirectoryName(link.ResolvedTarget);
+
+            Process.Start(new ProcessStartInfo(link.ResolvedTarget)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = workingDir ?? string.Empty
+            });
+            ShowToast(AppStrings.T($"↗ បានបើក៖ {link.DisplayLabel}", $"↗ Opened: {link.DisplayLabel}"));
+        }
+        catch (Exception ex)
+        {
+            ShowToast(AppStrings.T($"⚠ មិនអាចបើកឯកសារបានទេ៖ {ex.Message}", $"⚠ Cannot open file: {ex.Message}"));
+        }
+    }
+
+    private void ClearHoveredLink()
+    {
+        _lastHoverCell = (-1, -1);
+        if (!ReferenceEquals(ProtectedCursor, _ibeamCursor))
+        {
+            ProtectedCursor = _ibeamCursor;
+        }
+
+        if (_hoveredLink is not null)
+        {
+            _hoveredLink = null;
+            TerminalCanvas.Invalidate();
+        }
     }
 
     private void RootGrid_PointerMoved(object sender, PointerRoutedEventArgs e)
     {
-        if (!_isSelecting || _selection is null)
+        var pt = e.GetCurrentPoint(TerminalCanvas).Position;
+        _lastPointerPosition = pt;
+
+        if (_isSelecting && _selection is not null)
+        {
+            (int row, int col) = _renderer.HitTestSelectionBoundary((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
+            _selection = _selection.Value with { EndRow = row, EndCol = col };
+            TerminalCanvas.Invalidate();
+            return;
+        }
+
+        if (!IsKeyDown(VirtualKey.Control))
+        {
+            ClearHoveredLink();
+            return;
+        }
+
+        UpdateLinkHoverAt(pt);
+    }
+
+    private void UpdateLinkHoverAt(Windows.Foundation.Point pt)
+    {
+        (int cellRow, int cellCol) = _renderer.HitTestCell((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
+        if (_lastHoverCell == (cellRow, cellCol))
         {
             return;
         }
 
-        var pt = e.GetCurrentPoint(TerminalCanvas).Position;
-        (int row, int col) = _renderer.HitTestSelectionBoundary((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
-        _selection = _selection.Value with { EndRow = row, EndCol = col };
-        TerminalCanvas.Invalidate();
+        _lastHoverCell = (cellRow, cellCol);
+        if (TryResolveLinkAtCell(cellRow, cellCol, allowUncProbe: false, out TerminalLinkTarget? link)
+            && link is { Exists: true })
+        {
+            if (!ReferenceEquals(ProtectedCursor, _handCursor))
+            {
+                ProtectedCursor = _handCursor;
+            }
+
+            var nextHighlight = new TerminalLinkHighlight(cellRow, link.StartCol, link.EndCol);
+            if (_hoveredLink != nextHighlight)
+            {
+                _hoveredLink = nextHighlight;
+                TerminalCanvas.Invalidate();
+            }
+        }
+        else
+        {
+            if (!ReferenceEquals(ProtectedCursor, _ibeamCursor))
+            {
+                ProtectedCursor = _ibeamCursor;
+            }
+
+            if (_hoveredLink is not null)
+            {
+                _hoveredLink = null;
+                TerminalCanvas.Invalidate();
+            }
+        }
+    }
+
+    private void RootGrid_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        _lastPointerPosition = null;
+        ClearHoveredLink();
     }
 
     private void RootGrid_PointerReleased(object sender, PointerRoutedEventArgs e)
@@ -610,6 +811,7 @@ public sealed partial class TerminalView : UserControl, IDisposable
         int delta = e.GetCurrentPoint(TerminalCanvas).Properties.MouseWheelDelta;
         int lines = delta > 0 ? 3 : -3;
         _scrollOffset = Math.Clamp(_scrollOffset + lines, 0, _buffer.ScrollbackCount);
+        ClearHoveredLink();
         TerminalCanvas.Invalidate();
     }
 
@@ -629,6 +831,8 @@ public sealed partial class TerminalView : UserControl, IDisposable
         _buffer.BufferChanged -= OnBufferChanged;
         _session?.Dispose();
         _renderer.Dispose();
+        _ibeamCursor.Dispose();
+        _handCursor.Dispose();
         try
         {
             TerminalCanvas.RemoveFromVisualTree();

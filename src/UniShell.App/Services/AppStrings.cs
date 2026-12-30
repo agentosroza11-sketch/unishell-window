@@ -24,6 +24,7 @@ public static class AppStrings
     public static string ColsHeader => T("ជួរឈរ", "Cols");
     public static string ApplyCustomGrid => T("អនុវត្តក្រឡាផ្ទាល់ខ្លួន", "Apply Custom Grid");
     public static string ProfileMenuTooltip => T("ផ្ទាំងថ្មីតាម Profile (Ctrl+Shift+T)", "New Tab with Shell Profile (Ctrl+Shift+T)");
+    public static string CommandPaletteTooltip => T("បញ្ជីពាក្យបញ្ជា (Ctrl+Shift+P)", "Command Palette (Ctrl+Shift+P)");
     public static string ShortcutsTooltip => T("ផ្លូវកាត់ក្តារចុច (Ctrl+Shift+?)", "Keyboard Shortcuts (Ctrl+Shift+?)");
     public static string SettingsTooltip => T("ការកំណត់ UniShell (Ctrl+,)", "UniShell Settings (Ctrl+,)");
     public static string FullscreenTooltip(bool isFull) => isFull
@@ -33,14 +34,14 @@ public static class AppStrings
     public static string CommandPalettePlaceholder => T("ស្វែងរកពាក្យបញ្ជា ឬ Theme...", "Search commands or themes...");
     public static string HideHintsTooltip => T("លាក់របារជំនួយផ្លូវកាត់ (Ctrl+Shift+H)", "Hide hints bar (Ctrl+Shift+H to toggle)");
 
-    // Bottom shortcut hints bar
-    public static string HintNewTab => T(" ផ្ទាំងថ្មី", " New Tab");
-    public static string HintGrid => T(" ក្រឡា", " Grid");
-    public static string HintSplit => T(" បំបែក", " Split");
-    public static string HintCopyPaste => T(" ចម្លង/បិទភ្ជាប់", " Copy/Paste");
-    public static string HintUnino => T(" unino ខ្មែរ", " unino Khmer");
-    public static string HintSettings => T(" ការកំណត់", " Settings");
-    public static string HintAllShortcuts => T(" ផ្លូវកាត់ទាំងអស់", " All Shortcuts");
+    // Bottom shortcut hints bar (paired with rounded keycap badges)
+    public static string HintPalette => T("ពាក្យបញ្ជា", "Palette");
+    public static string HintNewTab => T("ផ្ទាំងថ្មី", "New Tab");
+    public static string HintGrid => T("ក្រឡា", "Grid");
+    public static string HintSearch => T("ស្វែងរក", "Search");
+    public static string HintUnino => T("unino ខ្មែរ", "unino Khmer");
+    public static string HintFullscreen => T("ពេញអេក្រង់", "Fullscreen");
+    public static string HintSettings => T("ការកំណត់", "Settings");
 
     // Theme tooltip
     public static string ThemeTooltip(AppThemeMode mode) => mode switch
@@ -64,16 +65,32 @@ public static class AppStrings
 
     public static string SectionAppearanceTitle => T("រូបរាង និងពណ៌", "Appearance & Themes");
     public static string LanguageHeader => T("ភាសាកម្មវិធី (Language)", "App Language");
+    public static string LanguageSubtitle => T("ប្តូរភាសាចំណុចប្រទាក់រវាង ខ្មែរ និង English", "Switch interface language between Khmer and English");
     public static string AppThemeHeader => T("ផ្ទៃកម្មវិធី (WinUI 3)", "App Theme (WinUI 3)");
+    public static string AppThemeSubtitle => T("ធ្វើសមកាលកម្ម Mica និងបង្អួចតាម Windows", "Sync Mica backdrop and dialogs with Windows");
     public static string ThemeSystem => T("តាមប្រព័ន្ធ", "System Default");
     public static string ThemeDark => T("ងងឹត", "Dark");
     public static string ThemeLight => T("ភ្លឺ", "Light");
     public static string TerminalThemeHeader => T("ពណ៌ Terminal និង UniNo", "Terminal & UniNo Color Theme");
+    public static string TerminalThemeSubtitle => T("ពណ៌ ១៤ ប្រភេទសម្រាប់ Terminal និងកម្មវិធី UniNo", "14 built-in palettes shared by Terminal & UniNo");
     public static string CursorStyleHeader => T("រូបរាងទស្សន៍ទ្រនិច", "Cursor Style");
+    public static string CursorStyleSubtitle => T("ជ្រើសរើស Bar, Block ឬ Underline", "Choose Bar, Block, or Underline cursor");
+
+    // AI Clipboard Media (Snipping Tool)
+    public static string ClipboardMediaTitle => T("បិទភ្ជាប់រូបភាព និងវីដេអូសម្រាប់ AI (Snipping Tool)", "AI Clipboard Media (Snipping Tool)");
+    public static string ClipboardMediaDesc => T(
+        "ចុច Ctrl+V ឬអូសទម្លាក់រូបភាព/វីដេអូពី Snipping Tool ដើម្បីបញ្ចូលទីតាំងឯកសារសម្រាប់ AI CLI (opencode, Claude, Gemini)។",
+        "Press Ctrl+V or drag-drop screenshots/videos from Snipping Tool to paste file paths for AI CLIs (opencode, Claude, Gemini).");
+    public static string ClipboardMediaOpenFolder => T("បើកថតរូបភាព", "Open Folder");
+    public static string ClipboardMediaClear => T("សម្អាតឯកសារបណ្តោះអាសន្ន", "Clear Temp Clips");
+    public static string ClipboardMediaCount(int count) => T($"{count} ឯកសារ", $"{count} clip(s)");
+    public static string ClipboardMediaCleared(int count) => T($"បានសម្អាតឯកសារបណ្តោះអាសន្នចំនួន {count}។", $"Cleared {count} temporary clip(s).");
 
     public static string SectionFontsTitle => T("ពុម្ពអក្សរ និងភាសាខ្មែរ", "Fonts & Khmer Unicode");
-    public static string PrimaryFontHeader => T("ពុម្ពអក្សរកូដចម្បង (Latin & Icons)", "Primary Monospace / Nerd Font (Latin & Icons)");
-    public static string KhmerFontHeader => T("ពុម្ពអក្សរខ្មែរ (OpenType Shaping)", "Khmer Fallback Font (OpenType Shaping)");
+    public static string PrimaryFontHeader => T("ពុម្ពអក្សរកូដចម្បង", "Primary Monospace / Nerd Font");
+    public static string PrimaryFontSubtitle => T("សម្រាប់អក្សរឡាតាំង និងនិមិត្តសញ្ញា Nerd Font", "Used for Latin code, Powerline & Nerd Font icons");
+    public static string KhmerFontHeader => T("ពុម្ពអក្សរខ្មែរ (OpenType)", "Khmer Fallback Font");
+    public static string KhmerFontSubtitle => T("គាំទ្រជើងព្យញ្ជនៈ និងស្រៈខ្មែរពេញលេញ", "OpenType shaping for Khmer Coeng & split vowels");
     public static string FontSizeHeader => T("ទំហំអក្សរ (px)", "Font Size (px)");
     public static string LineHeightHeader => T("កម្ពស់បន្ទាត់ (ខ្មែរ)", "Line Height (Khmer)");
     public static string KhmerPreviewHeader => T("ការផ្ទៀងផ្ទាត់ និងមើលពុម្ពអក្សរខ្មែរ", "Khmer Unicode Verification & Preview");
@@ -92,7 +109,7 @@ public static class AppStrings
     public static string UninoShortcutsHeader => T("ផ្លូវកាត់ក្នុង UniNo", "UniNo Shortcuts");
 
     public static string SectionAboutTitle => T("អំពី UniShell", "About UniShell");
-    public static string AboutSubtitle => T("UniShell 1.2 — PowerShell Terminal បង្កើតដោយ C# + WinUI 3", "UniShell 1.2 — C# + WinUI 3 PowerShell Terminal");
+    public static string AboutSubtitle => T("UniShell 1.3 — PowerShell Terminal បង្កើតដោយ C# + WinUI 3", "UniShell 1.3 — C# + WinUI 3 PowerShell Terminal");
     public static string AboutDesc => T(
         "បង្កើតឡើងដោយប្រើ Windows ConPTY, Win2D / DirectWrite OpenType សម្រាប់អក្សរខ្មែរ (U+1780–U+17FF), ក្រឡា Terminal ច្រើនក្នុងផ្ទាំងតែមួយ, ពណ៌ Theme ចំនួន ១៤, កម្មវិធីប្តូរ Oh My Posh និងកម្មវិធីកែអត្ថបទ UniNo។",
         "Built with Windows ConPTY, Win2D / DirectWrite OpenType shaping for Khmer Unicode (U+1780–U+17FF), multi-terminal Rows × Cols grid tabs, 14 built-in color themes, Oh My Posh theme switcher, and the UniNo Khmer text editor.");

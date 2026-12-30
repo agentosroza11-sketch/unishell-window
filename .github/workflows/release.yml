@@ -61,7 +61,7 @@ jobs:
       - name: Build x64 & ARM64 Installers and Portable ZIPs
         shell: pwsh
         run: |
-          .\tools\build-installers.ps1 -Version "${{ steps.ver.outputs.version }}"
+          .\build.ps1 -Arch both -Version "${{ steps.ver.outputs.version }}"
 
       - name: Create / Update GitHub Release
         uses: softprops/action-gh-release@v2

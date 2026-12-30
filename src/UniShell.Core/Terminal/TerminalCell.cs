@@ -46,19 +46,25 @@ public struct TerminalCell
     /// 1 = standard cell, 2 = lead cell of wide char, 0 = trailing continuation cell of wide char.
     /// </summary>
     public byte Width;
+    /// <summary>
+    /// Optional OSC 8 hyperlink URI associated with this cell (e.g. file:///... or https://...).
+    /// </summary>
+    public string? HyperlinkUri;
 
     public static TerminalCell Empty(CellAttributes attributes) => new()
     {
         Text = " ",
         Attributes = attributes,
-        Width = 1
+        Width = 1,
+        HyperlinkUri = null
     };
 
-    public static TerminalCell Continuation(CellAttributes attributes) => new()
+    public static TerminalCell Continuation(CellAttributes attributes, string? hyperlinkUri = null) => new()
     {
         Text = string.Empty,
         Attributes = attributes,
-        Width = 0
+        Width = 0,
+        HyperlinkUri = hyperlinkUri
     };
 }
 

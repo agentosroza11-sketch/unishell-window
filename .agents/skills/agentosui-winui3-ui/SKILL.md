@@ -1,5 +1,5 @@
 ---
-name: unishell-winui3-ui
+name: agentosui-winui3-ui
 description: Design and build modern C# + WinUI 3 desktop applications using the UniShell / Agentech UI blueprint: Mica shell with rounded modals and right-side close button, sidebar Settings, WinUI 3 System/Dark/Light app theme syncing, 14 built-in color palettes, Khmer (default) & English localization, toggleable rounded shortcut hints bar, custom bundled Khmer+Nerd Font, Windows 11 File Explorer App Extensions (IExplorerCommand + Sparse Package MSIX), Agentech/AgentOS copyright metadata, and x64/ARM64 Inno Setup + GitHub Actions auto-release packaging.
 ---
 
@@ -57,8 +57,6 @@ Always support three modes (`AppThemeMode.System`, `AppThemeMode.Dark`, `AppThem
    ```
 3. Inside `SettingsDialog`, update `this.RequestedTheme` immediately when `AppThemeCombo` changes so the dialog live-previews Light/Dark before clicking **Apply**.
 4. Sync `AppWindow.TitleBar` caption button foreground/hover/pressed colors for Light vs Dark, and subscribe to `UISettings.ColorValuesChanged` so `System Default` reacts live when Windows changes theme.
-5. **Built-in Color Palettes (14 Themes):**
-   - `UniShell Dark`, `Angkor Night (Khmer Gold)`, `Catppuccin Mocha`, `Catppuccin Latte`, `Gruvbox Dark`, `Tokyo Night`, `Rosé Pine`, `Dracula`, `Nord`, `One Dark`, `Night Owl`, `Solarized Dark`, `Solarized Light`, `UniShell Light`.
 
 ---
 

@@ -9,6 +9,11 @@ using Windows.UI.Text;
 
 namespace UniShell.Rendering;
 
+public readonly record struct TerminalLinkHighlight(int Row, int StartCol, int EndCol)
+{
+    public bool IsEmpty => EndCol <= StartCol;
+}
+
 public readonly record struct TerminalSelection(int StartRow, int StartCol, int EndRow, int EndCol)
 {
     public bool IsEmpty => StartRow == EndRow && StartCol == EndCol;
@@ -112,7 +117,8 @@ public sealed class TerminalRenderer : IDisposable
         ICanvasResourceCreator creator,
         TerminalSnapshot snapshot,
         TerminalSelection? selection,
-        bool cursorBlinkOn)
+        bool cursorBlinkOn,
+        TerminalLinkHighlight? hoveredLink = null)
     {
         EnsureMetrics(creator);
 
@@ -179,6 +185,20 @@ public sealed class TerminalRenderer : IDisposable
 
                 float x = padX + run.StartCol * CellWidth;
                 DrawShapedRun(ds, creator, run, x, y, resolvedFg);
+            }
+
+            // 3b. Draw Ctrl+Hover link underline indicator
+            if (hoveredLink is { IsEmpty: false } link && link.Row == r)
+            {
+                int lStart = Math.Clamp(link.StartCol, 0, snapshot.Columns);
+                int lEnd = Math.Clamp(link.EndCol, lStart, snapshot.Columns);
+                if (lEnd > lStart)
+                {
+                    float lx = padX + lStart * CellWidth;
+                    float lw = (lEnd - lStart) * CellWidth;
+                    Color underlineColor = theme.Resolve(TerminalColor.FromIndex(12), isForeground: true);
+                    ds.FillRectangle(new Rect(lx, y + CellHeight - 2.5f, lw, 1.5f), underlineColor);
+                }
             }
         }
 

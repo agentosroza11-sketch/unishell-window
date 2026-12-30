@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
@@ -57,6 +58,7 @@ public sealed partial class MainWindow : Window
         }
 
         WindowRootGrid.Loaded += WindowRootGrid_Loaded;
+        _ = Task.Run(() => ClipboardMediaService.CleanupOldClips());
     }
 
     private async void WindowRootGrid_Loaded(object sender, RoutedEventArgs e)
@@ -202,6 +204,7 @@ public sealed partial class MainWindow : Window
         ToolTipService.SetToolTip(ProfileMenuButton, AppStrings.ProfileMenuTooltip);
         ToolTipService.SetToolTip(GridLayoutButton, AppStrings.GridTooltip);
         ToolTipService.SetToolTip(LanguageToggleButton, AppStrings.LanguageTooltip);
+        ToolTipService.SetToolTip(CommandPaletteButton, AppStrings.CommandPaletteTooltip);
         ToolTipService.SetToolTip(ThemeToggleButton, AppStrings.ThemeTooltip(_renderOptions.AppTheme));
         ToolTipService.SetToolTip(FullscreenButton, AppStrings.FullscreenTooltip(_isFullscreen));
         ToolTipService.SetToolTip(ShortcutsButton, AppStrings.ShortcutsTooltip);
@@ -211,19 +214,25 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(ProfileMenuButton, AppStrings.ProfileMenuTooltip);
         AutomationProperties.SetName(GridLayoutButton, AppStrings.GridTooltip);
         AutomationProperties.SetName(LanguageToggleButton, AppStrings.LanguageTooltip);
+        AutomationProperties.SetName(CommandPaletteButton, AppStrings.CommandPaletteTooltip);
         AutomationProperties.SetName(ThemeToggleButton, AppStrings.ThemeTooltip(_renderOptions.AppTheme));
         AutomationProperties.SetName(FullscreenButton, AppStrings.FullscreenTooltip(_isFullscreen));
         AutomationProperties.SetName(ShortcutsButton, AppStrings.ShortcutsTooltip);
         AutomationProperties.SetName(SettingsButton, AppStrings.SettingsTooltip);
         AutomationProperties.SetName(HideHintsBarButton, AppStrings.HideHintsTooltip);
 
-        HintNewTabRun.Text = AppStrings.HintNewTab;
-        HintGridRun.Text = AppStrings.HintGrid;
-        HintSplitRun.Text = AppStrings.HintSplit;
-        HintCopyPasteRun.Text = AppStrings.HintCopyPaste;
-        HintUninoRun.Text = AppStrings.HintUnino;
-        HintSettingsRun.Text = AppStrings.HintSettings;
-        HintAllShortcutsRun.Text = AppStrings.HintAllShortcuts;
+        HintPaletteLabel.Text = AppStrings.HintPalette;
+        HintNewTabLabel.Text = AppStrings.HintNewTab;
+        HintGridLabel.Text = AppStrings.HintGrid;
+        HintSearchLabel.Text = AppStrings.HintSearch;
+        HintUninoLabel.Text = AppStrings.HintUnino;
+        HintFullscreenLabel.Text = AppStrings.HintFullscreen;
+        HintSettingsLabel.Text = AppStrings.HintSettings;
+    }
+
+    private void CommandPaletteButton_Click(object sender, RoutedEventArgs e)
+    {
+        _ = OpenCommandPaletteAsync();
     }
 
     private void LanguageToggleButton_Click(object sender, RoutedEventArgs e)
@@ -560,6 +569,21 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private static void OpenClipsFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(ClipboardMediaService.ClipsDirectory);
+            Process.Start(new ProcessStartInfo("explorer.exe", ClipboardMediaService.ClipsDirectory)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+        }
+    }
+
     private void DuplicateActiveTab()
     {
         if (ActivePaneGrid is { } grid)
@@ -578,6 +602,8 @@ public sealed partial class MainWindow : Window
 
         var commands = new List<PaletteCommandItem>
         {
+            new(AppStrings.T("បិទភ្ជាប់រូបភាព / វីដេអូពី Clipboard (Snipping Tool)", "Paste Image / Video from Clipboard (Snipping Tool)"), "Ctrl+V", () => _ = ActiveTerminal?.PasteAsync()),
+            new(AppStrings.T("បើកថតរូបភាព Snipping Tool Clips", "Open Snipping Tool Clips Folder"), "", OpenClipsFolder),
             new(AppStrings.T("បង្ហាញ / ចាកចេញពីពេញអេក្រង់ (Fullscreen)", "Toggle Fullscreen"), "F11 / Alt+Enter", ToggleFullscreen),
             new(AppStrings.T("បើកផ្ទាំងថ្មី (New Tab)", "New Tab"), "Ctrl+Shift+T", () => { if (_profiles.Count > 0) OpenNewTab(_profiles[0]); }),
             new(AppStrings.T("ចម្លងផ្ទាំងបច្ចុប្បន្ន (Duplicate Tab)", "Duplicate Tab"), "Ctrl+Shift+B", DuplicateActiveTab),

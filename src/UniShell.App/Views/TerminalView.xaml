@@ -10,15 +10,20 @@
     VerticalContentAlignment="Stretch"
     IsTabStop="True"
     PreviewKeyDown="TerminalView_PreviewKeyDown"
+    PreviewKeyUp="TerminalView_PreviewKeyUp"
     CharacterReceived="TerminalView_CharacterReceived">
 
     <Grid x:Name="RootGrid"
           Background="#12141A"
           HorizontalAlignment="Stretch"
           VerticalAlignment="Stretch"
+          AllowDrop="True"
+          DragOver="RootGrid_DragOver"
+          Drop="RootGrid_Drop"
           PointerPressed="RootGrid_PointerPressed"
           PointerMoved="RootGrid_PointerMoved"
           PointerReleased="RootGrid_PointerReleased"
+          PointerExited="RootGrid_PointerExited"
           PointerCaptureLost="RootGrid_PointerCaptureLost"
           PointerWheelChanged="RootGrid_PointerWheelChanged">
 

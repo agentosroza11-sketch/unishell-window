@@ -18,7 +18,7 @@
             <VisualStateGroup x:Name="WindowWidthStates">
                 <VisualState x:Name="WideState">
                     <VisualState.StateTriggers>
-                        <AdaptiveTrigger MinWindowWidth="760" />
+                        <AdaptiveTrigger MinWindowWidth="860" />
                     </VisualState.StateTriggers>
                 </VisualState>
                 <VisualState x:Name="CompactState">
@@ -27,9 +27,10 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="AppBrandText.Visibility" Value="Collapsed" />
-                        <Setter Target="HintSplitBlock.Visibility" Value="Collapsed" />
-                        <Setter Target="HintCopyPasteBlock.Visibility" Value="Collapsed" />
-                        <Setter Target="HintSettingsBlock.Visibility" Value="Collapsed" />
+                        <Setter Target="HintSearchItem.Visibility" Value="Collapsed" />
+                        <Setter Target="HintUninoItem.Visibility" Value="Collapsed" />
+                        <Setter Target="HintFullscreenItem.Visibility" Value="Collapsed" />
+                        <Setter Target="HintSettingsItem.Visibility" Value="Collapsed" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -131,6 +132,12 @@
                             </StackPanel>
                         </Button>
 
+                        <Button x:Name="CommandPaletteButton"
+                                Click="CommandPaletteButton_Click"
+                                Padding="6,4">
+                            <FontIcon Glyph="&#xE721;" FontSize="14" />
+                        </Button>
+
                         <Button x:Name="ThemeToggleButton"
                                 Click="ThemeToggleButton_Click"
                                 Padding="6,4">
@@ -162,7 +169,7 @@
             </TabView.TabStripFooter>
         </TabView>
 
-        <!-- Toggleable Rounded Shortcut Hints Bar (Ctrl+Shift+H to show/hide) -->
+        <!-- Toggleable Fluent Rounded Keycap Shortcut Hints Bar (Ctrl+Shift+H to show/hide) -->
         <Border x:Name="ShortcutHintsBar"
                 Grid.Row="1"
                 CornerRadius="10"
@@ -170,42 +177,97 @@
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
-                Padding="12,4">
+                Padding="10,4">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Run Text="Ctrl+Shift+T" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Run x:Name="HintNewTabRun" Text=" ផ្ទាំងថ្មី" />
-                    </TextBlock>
-                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Run Text="Ctrl+Shift+G" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Run x:Name="HintGridRun" Text=" ក្រឡា" />
-                    </TextBlock>
-                    <TextBlock x:Name="HintSplitBlock" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Run Text="Ctrl+Shift+D/E" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Run x:Name="HintSplitRun" Text=" បំបែក" />
-                    </TextBlock>
-                    <TextBlock x:Name="HintCopyPasteBlock" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Run Text="Ctrl+Shift+C/V" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Run x:Name="HintCopyPasteRun" Text=" ចម្លង/បិទភ្ជាប់" />
-                    </TextBlock>
-                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Run Text="Ctrl+Shift+N" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Run x:Name="HintUninoRun" Text=" unino ខ្មែរ" />
-                    </TextBlock>
-                    <TextBlock x:Name="HintSettingsBlock" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Run Text="Ctrl+," FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Run x:Name="HintSettingsRun" Text=" ការកំណត់" />
-                    </TextBlock>
-                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Run Text="Ctrl+Shift+?" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <Run x:Name="HintAllShortcutsRun" Text=" ផ្លូវកាត់ទាំងអស់" />
-                    </TextBlock>
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Border CornerRadius="4" Padding="5,1"
+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1">
+                            <TextBlock Text="Ctrl+Shift+P" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        </Border>
+                        <TextBlock x:Name="HintPaletteLabel" Text="ពាក្យបញ្ជា" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Border CornerRadius="4" Padding="5,1"
+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1">
+                            <TextBlock Text="Ctrl+Shift+T" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </Border>
+                        <TextBlock x:Name="HintNewTabLabel" Text="ផ្ទាំងថ្មី" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Border CornerRadius="4" Padding="5,1"
+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1">
+                            <TextBlock Text="Ctrl+Shift+G" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </Border>
+                        <TextBlock x:Name="HintGridLabel" Text="ក្រឡា" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="HintSearchItem" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Border CornerRadius="4" Padding="5,1"
+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1">
+                            <TextBlock Text="Ctrl+Shift+F" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </Border>
+                        <TextBlock x:Name="HintSearchLabel" Text="ស្វែងរក" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="HintUninoItem" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Border CornerRadius="4" Padding="5,1"
+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1">
+                            <TextBlock Text="Ctrl+Shift+N" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </Border>
+                        <TextBlock x:Name="HintUninoLabel" Text="unino ខ្មែរ" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="HintFullscreenItem" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Border CornerRadius="4" Padding="5,1"
+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1">
+                            <TextBlock Text="F11" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </Border>
+                        <TextBlock x:Name="HintFullscreenLabel" Text="ពេញអេក្រង់" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="HintSettingsItem" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Border CornerRadius="4" Padding="5,1"
+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1">
+                            <TextBlock Text="Ctrl+," FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </Border>
+                        <TextBlock x:Name="HintSettingsLabel" Text="ការកំណត់" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <Button x:Name="HideHintsBarButton"
@@ -214,7 +276,7 @@
                         Padding="6,2"
                         MinWidth="0"
                         MinHeight="0"
-                        Height="20"
+                        Height="22"
                         Background="Transparent"
                         BorderThickness="0"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"

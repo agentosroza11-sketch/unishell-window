@@ -218,6 +218,7 @@ public sealed class VtParser
                 break;
             case 'c': // RIS Full Reset
                 _buffer.CurrentAttributes = CellAttributes.Default;
+                _buffer.CurrentHyperlinkUri = null;
                 _buffer.EraseInDisplay(2);
                 _buffer.SetCursorPosition(0, 0);
                 _state = State.Ground;
@@ -535,6 +536,25 @@ public sealed class VtParser
         {
             case "0" or "2":
                 _buffer.SetTitle(payload);
+                break;
+            case "7":
+                if (TerminalLinkDetector.TryExtractLocalPathFromFileUri(payload.Trim(), out string localDir, out _, out _)
+                    && !string.IsNullOrWhiteSpace(localDir))
+                {
+                    _buffer.SetWorkingDirectory(localDir);
+                }
+                break;
+            case "8":
+                int uriSep = payload.IndexOf(';');
+                if (uriSep >= 0)
+                {
+                    string uri = payload[(uriSep + 1)..].Trim();
+                    _buffer.CurrentHyperlinkUri = string.IsNullOrEmpty(uri) ? null : uri;
+                }
+                else
+                {
+                    _buffer.CurrentHyperlinkUri = null;
+                }
                 break;
             case "9" when payload.StartsWith("9;", StringComparison.Ordinal):
                 _buffer.SetWorkingDirectory(payload[2..]);

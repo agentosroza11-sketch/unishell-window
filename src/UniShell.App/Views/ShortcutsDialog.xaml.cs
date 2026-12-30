@@ -31,6 +31,7 @@ public sealed partial class ShortcutsDialog : ContentDialog
         DescToggleHints.Text = AppStrings.T("បង្ហាញ / លាក់របារជំនួយផ្លូវកាត់ខាងក្រោម", "Show / hide bottom shortcut hints bar");
 
         DescShiftEnter.Text = AppStrings.T("ចុះបន្ទាត់ថ្មីដោយមិនដំណើរការពាក្យបញ្ជា", "Insert new line without executing command");
+        DescCtrlClick.Text = AppStrings.T("បើកតំណឯកសារ (PDF, PNG...) ឬ URL ដោយកម្មវិធីដើម Windows", "Open file link (PDF, PNG...) or URL with default Windows app");
         DescPalette.Text = AppStrings.T("បើក Command Palette (ស្វែងរកពាក្យបញ្ជា/Theme)", "Open Command Palette (actions & themes)");
         DescSearch.Text = AppStrings.T("ស្វែងរកអត្ថបទខ្មែរ/អង់គ្លេសក្នុង Terminal", "Search Khmer/English in scrollback");
         DescClear.Text = AppStrings.T("សម្អាតអេក្រង់ និងប្រវត្តិ Terminal", "Clear screen & scrollback buffer");
