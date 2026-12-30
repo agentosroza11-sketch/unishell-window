@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using UniShell.App.Input;
+using UniShell.App.Services;
 using UniShell.Core.ConPty;
 using UniShell.Core.Profiles;
 using UniShell.Core.Terminal;
@@ -26,12 +27,16 @@ public sealed partial class TerminalView : UserControl, IDisposable
     private readonly VtParser _parser;
     private readonly TerminalRenderer _renderer;
     private readonly DispatcherTimer _blinkTimer;
+    private readonly DispatcherTimer _toastTimer;
 
     private ConPtySession? _session;
     private int _scrollOffset;
     private bool _cursorBlinkOn = true;
     private bool _isSelecting;
     private TerminalSelection? _selection;
+    private DateTime _lastLeftClickTime = DateTime.MinValue;
+    private (int Row, int Col) _lastLeftClickCell = (-1, -1);
+    private int _clickCount;
     private bool _suppressTextChanged;
     private bool _disposed;
     private List<(int ScrollOffset, int VisualRow)> _searchMatches = new();
@@ -69,6 +74,15 @@ public sealed partial class TerminalView : UserControl, IDisposable
             TerminalCanvas.Invalidate();
         };
         _blinkTimer.Start();
+
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer.Stop();
+            CopiedToast.Visibility = Visibility.Collapsed;
+        };
+
+        ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.IBeam);
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -220,22 +234,29 @@ public sealed partial class TerminalView : UserControl, IDisposable
         TerminalCanvas.Invalidate();
     }
 
-    public void CopySelection()
+    public bool CopySelection()
     {
         if (_selection is not { IsEmpty: false } sel)
         {
-            return;
+            return false;
         }
 
         string text = _buffer.ExtractSelectionText(sel.StartRow, sel.StartCol, sel.EndRow, sel.EndCol, _scrollOffset);
         if (string.IsNullOrEmpty(text))
         {
-            return;
+            return false;
         }
 
         var pkg = new DataPackage();
         pkg.SetText(text);
         Clipboard.SetContent(pkg);
+        Clipboard.Flush();
+
+        CopiedToastText.Text = AppStrings.T("✓ បានចម្លង", "✓ Copied");
+        CopiedToast.Visibility = Visibility.Visible;
+        _toastTimer.Stop();
+        _toastTimer.Start();
+        return true;
     }
 
     public async Task PasteAsync()
@@ -494,13 +515,13 @@ public sealed partial class TerminalView : UserControl, IDisposable
         {
             e.Handled = true;
             var pt = e.GetCurrentPoint(TerminalCanvas).Position;
-            (int row, int col) = _renderer.HitTestCell((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
+            (int cellRow, int cellCol) = _renderer.HitTestCell((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
 
             // Ctrl + Click opens any HTTP/HTTPS URL under the cursor
             if (IsKeyDown(VirtualKey.Control))
             {
-                string lineText = _buffer.GetLineText(row, _scrollOffset);
-                if (TryFindUrlAtColumn(lineText, col, out string url)
+                string lineText = _buffer.GetLineText(cellRow, _scrollOffset);
+                if (TryFindUrlAtColumn(lineText, cellCol, out string url)
                     && Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
                 {
                     await Launcher.LaunchUriAsync(uri);
@@ -508,8 +529,36 @@ public sealed partial class TerminalView : UserControl, IDisposable
                 }
             }
 
-            _selection = new TerminalSelection(row, col, row, col);
+            // Detect double-click (select word) and triple-click (select full line)
+            DateTime now = DateTime.UtcNow;
+            bool isRapidClick = (now - _lastLeftClickTime).TotalMilliseconds <= 450
+                                && _lastLeftClickCell.Row == cellRow
+                                && Math.Abs(_lastLeftClickCell.Col - cellCol) <= 1;
+            _clickCount = isRapidClick ? (_clickCount % 3) + 1 : 1;
+            _lastLeftClickTime = now;
+            _lastLeftClickCell = (cellRow, cellCol);
+
+            if (_clickCount == 2)
+            {
+                (int wStart, int wEnd) = _buffer.GetWordBoundsAt(cellRow, cellCol, _scrollOffset);
+                _selection = new TerminalSelection(cellRow, wStart, cellRow, wEnd);
+                _isSelecting = false;
+                TerminalCanvas.Invalidate();
+                return;
+            }
+
+            if (_clickCount == 3)
+            {
+                _selection = new TerminalSelection(cellRow, 0, cellRow, _buffer.Columns);
+                _isSelecting = false;
+                TerminalCanvas.Invalidate();
+                return;
+            }
+
+            (int selRow, int selCol) = _renderer.HitTestSelectionBoundary((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
+            _selection = new TerminalSelection(selRow, selCol, selRow, selCol);
             _isSelecting = true;
+            RootGrid.CapturePointer(e.Pointer);
             TerminalCanvas.Invalidate();
         }
     }
@@ -537,12 +586,21 @@ public sealed partial class TerminalView : UserControl, IDisposable
         }
 
         var pt = e.GetCurrentPoint(TerminalCanvas).Position;
-        (int row, int col) = _renderer.HitTestCell((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
+        (int row, int col) = _renderer.HitTestSelectionBoundary((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
         _selection = _selection.Value with { EndRow = row, EndCol = col };
         TerminalCanvas.Invalidate();
     }
 
     private void RootGrid_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (_isSelecting)
+        {
+            _isSelecting = false;
+            RootGrid.ReleasePointerCapture(e.Pointer);
+        }
+    }
+
+    private void RootGrid_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
     {
         _isSelecting = false;
     }
@@ -567,6 +625,7 @@ public sealed partial class TerminalView : UserControl, IDisposable
 
         _disposed = true;
         _blinkTimer.Stop();
+        _toastTimer.Stop();
         _buffer.BufferChanged -= OnBufferChanged;
         _session?.Dispose();
         _renderer.Dispose();

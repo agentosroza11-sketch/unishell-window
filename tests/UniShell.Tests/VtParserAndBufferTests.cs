@@ -76,4 +76,22 @@ public sealed class VtParserAndBufferTests
         var matches = buffer.FindMatches("កម្ពុជា");
         Assert.Single(matches);
     }
+
+    [Fact]
+    public void Selection_ExtractAndWordBounds_HandlesKhmerAndLastCharacter()
+    {
+        var buffer = new TerminalBuffer(40, 5);
+        var parser = new VtParser(buffer);
+
+        parser.Feed("Hello សួស្តីកម្ពុជា World");
+
+        // Double-click inside "សួស្តីកម្ពុជា" (column 6..) selects the whole Khmer word
+        (int wStart, int wEnd) = buffer.GetWordBoundsAt(0, 7);
+        string word = buffer.ExtractSelectionText(0, wStart, 0, wEnd);
+        Assert.Equal("សួស្តីកម្ពុជា", word);
+
+        // Selecting through the final column of "World" includes 'd'
+        string fullLine = buffer.ExtractSelectionText(0, 0, 0, buffer.Columns);
+        Assert.Equal("Hello សួស្តីកម្ពុជា World", fullLine);
+    }
 }

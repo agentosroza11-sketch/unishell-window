@@ -433,7 +433,7 @@ internal static class Program
         sb.Append("\x1b[?25l\x1b[H"); // Hide cursor & home
 
         // 1. Top Title Bar (uses terminal theme Inverse colors)
-        string titleLeft = "  UniNo 1.1 (Khmer Unicode)";
+        string titleLeft = "  UniNo 1.2 (Khmer Unicode)";
         string titleCenter = string.IsNullOrWhiteSpace(doc.FilePath) ? "New Buffer" : Path.GetFileName(doc.FilePath);
         string titleRight = doc.IsModified ? "Modified  " : "UTF-8     ";
         string header = FormatHeader(titleLeft, titleCenter, titleRight, width);
@@ -521,7 +521,7 @@ internal static class Program
     {
         string[] lines =
         [
-            "\x1b[1;36m  UniNo 1.1 — Khmer Unicode Terminal Editor (nano-compatible)\x1b[0m",
+            "\x1b[1;36m  UniNo 1.2 — Khmer Unicode Terminal Editor (nano-compatible)\x1b[0m",
             "",
             "  ^O / ^S     Save file (Write Out / Quick Save, UTF-8 without BOM)",
             "  ^X          Exit UniNo (prompts to save if modified)",

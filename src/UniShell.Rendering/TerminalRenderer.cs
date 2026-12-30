@@ -96,6 +96,17 @@ public sealed class TerminalRenderer : IDisposable
         return (row, col);
     }
 
+    /// <summary>
+    /// Maps a pointer coordinate to a selection boundary column (0..maxCols inclusive) using
+    /// half-cell midpoint snapping so dragging across a word selects and copies every highlighted character.
+    /// </summary>
+    public (int Row, int Col) HitTestSelectionBoundary(float x, float y, int maxRows, int maxCols)
+    {
+        int col = Math.Clamp((int)MathF.Round((x - _options.HorizontalPadding) / CellWidth), 0, Math.Max(0, maxCols));
+        int row = Math.Clamp((int)((y - _options.VerticalPadding) / CellHeight), 0, Math.Max(0, maxRows - 1));
+        return (row, col);
+    }
+
     public void Render(
         CanvasDrawingSession ds,
         ICanvasResourceCreator creator,

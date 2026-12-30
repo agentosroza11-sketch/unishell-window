@@ -1,4 +1,4 @@
-# UniShell 1.1
+# UniShell 1.2
 
 **PowerShell Unicode & Khmer Terminal — C# + WinUI 3 + ConPTY + DirectWrite/Win2D**  
 *កម្មវិធី PowerShell Terminal ជំនាន់ថ្មី ដែលគាំទ្រយូនីកូដ UTF-8 និងអក្សរខ្មែរពេញលេញ*
@@ -47,6 +47,16 @@ UniShell/
 
 | Shortcut | Action |
 | :--- | :--- |
+| `Shift + Enter` | Insert new line without executing command |
+| `F11` / `Alt + Enter` | Toggle Fullscreen terminal |
+| `Ctrl + Shift + P` | Open Command Palette (actions & themes) |
+| `Ctrl + Shift + F` | Search Khmer/English in scrollback |
+| `Ctrl + Shift + L` | Clear screen & scrollback buffer |
+| `Ctrl + Shift + B` | Duplicate active tab (same folder) |
+| `Alt + Arrows` | Move focus across Multi-Terminal Grid panes |
+| `Ctrl + Shift + Z` | Zoom / unzoom active pane |
+| `Drag / 2×Click / 3×Click` + `Right-Click` | Select text / word / line & Right-click to copy |
+| `Ctrl + Click` | Open HTTP/HTTPS URL in browser |
 | `Ctrl + Shift + T` | New terminal tab |
 | `Ctrl + Shift + W` | Close active tab |
 | `Ctrl + Tab` / `Ctrl + Shift + Tab` | Next / Previous tab |
@@ -86,8 +96,8 @@ Requires Inno Setup (`ISCC.exe`), Windows SDK (`makeappx.exe`, `signtool.exe`), 
 .\tools\build-installers.ps1
 ```
 Outputs are created in `dist/`:
-- `UniShell-Setup-1.1.0-win-x64.exe` & `UniShell-Setup-1.1.0-win-arm64.exe`
-- `UniShell-Portable-1.1.0-win-x64.zip` & `UniShell-Portable-1.1.0-win-arm64.zip`
+- `UniShell-Setup-1.2.0-win-x64.exe` & `UniShell-Setup-1.2.0-win-arm64.exe`
+- `UniShell-Portable-1.2.0-win-x64.zip` & `UniShell-Portable-1.2.0-win-arm64.zip`
 
 ---
 

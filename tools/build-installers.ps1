@@ -1,7 +1,7 @@
 # Builds self-contained Release packages, Windows 11 App Extension (COM DLL + Sparse MSIX),
 # and Windows Setup installers for win-x64 and win-arm64.
 param(
-    [string]$Version = "1.1.0"
+    [string]$Version = "1.2.0"
 )
 
 $ErrorActionPreference = "Stop"

@@ -707,6 +707,79 @@ public sealed class TerminalBuffer
         }
     }
 
+    /// <summary>
+    /// Returns the inclusive-start, exclusive-end column bounds (startCol, endCol) of the word/token
+    /// at the clicked cell, for double-click word selection (English, paths, and Khmer tokens).
+    /// </summary>
+    public (int StartCol, int EndCol) GetWordBoundsAt(int visualRow, int col, int scrollOffsetFromBottom = 0)
+    {
+        lock (_lock)
+        {
+            int sbCount = _usingAltScreen ? 0 : _scrollback.Count;
+            int clampedOffset = Math.Clamp(scrollOffsetFromBottom, 0, sbCount);
+            int virtualIndex = sbCount - clampedOffset + visualRow;
+            if (virtualIndex < 0 || virtualIndex >= sbCount + Rows)
+            {
+                return (0, 0);
+            }
+
+            TerminalCell[] row = virtualIndex < sbCount
+                ? _scrollback[virtualIndex]
+                : ActiveGrid[virtualIndex - sbCount];
+
+            if (row.Length == 0)
+            {
+                return (0, 0);
+            }
+
+            int idx = Math.Clamp(col, 0, row.Length - 1);
+            if (row[idx].Width == 0 && idx > 0)
+            {
+                idx--;
+            }
+
+            bool clickedSeparator = IsWordSeparator(row[idx].Text);
+            int start = idx;
+            while (start > 0)
+            {
+                int prev = start - 1;
+                if (row[prev].Width == 0 && prev > 0) prev--;
+                if (IsWordSeparator(row[prev].Text) != clickedSeparator) break;
+                start = prev;
+            }
+
+            int end = idx + Math.Max(1, (int)row[idx].Width);
+            while (end < row.Length)
+            {
+                if (row[end].Width == 0)
+                {
+                    end++;
+                    continue;
+                }
+                if (IsWordSeparator(row[end].Text) != clickedSeparator) break;
+                end += Math.Max(1, (int)row[end].Width);
+            }
+
+            return (start, Math.Min(end, row.Length));
+        }
+    }
+
+    private static bool IsWordSeparator(string cellText)
+    {
+        if (string.IsNullOrWhiteSpace(cellText))
+        {
+            return true;
+        }
+
+        if (cellText.Length == 1)
+        {
+            char c = cellText[0];
+            return c is ' ' or '\t' or '"' or '\'' or '(' or ')' or '[' or ']' or '{' or '}' or '<' or '>' or ',' or ';' or '|';
+        }
+
+        return false;
+    }
+
     public string ExtractSelectionText(int startRow, int startCol, int endRow, int endCol, int scrollOffsetFromBottom = 0)
     {
         if (startRow > endRow || (startRow == endRow && startCol > endCol))
