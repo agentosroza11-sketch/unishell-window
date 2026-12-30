@@ -449,7 +449,7 @@ public sealed partial class MainWindow : Window
         }
         if (!shift && (e.Key == VirtualKey.Number0 || e.Key == VirtualKey.NumberPad0))
         {
-            _renderOptions.FontSize = 11f;
+            _renderOptions.FontSize = 12f;
             RefreshAllTabsStyle();
             return true;
         }

@@ -45,7 +45,6 @@ public static class FontFallbackManager
 
     private static readonly string[] PreferredMonospaceFonts =
     [
-        "Segoe UI",
         "JetBrainsMono Nerd Font Mono",
         "JetBrainsMono NFM",
         "JetBrainsMono Nerd Font",
@@ -56,6 +55,7 @@ public static class FontFallbackManager
         "Cascadia Code",
         "JetBrains Mono",
         "Consolas",
+        "Segoe UI",
         "Courier New"
     ];
 

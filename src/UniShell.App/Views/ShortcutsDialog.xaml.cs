@@ -37,7 +37,7 @@ public sealed partial class ShortcutsDialog : ContentDialog
         DescSearch.Text = AppStrings.T("ស្វែងរកអត្ថបទខ្មែរ/អង់គ្លេសក្នុង Terminal", "Search Khmer/English in scrollback");
         DescClear.Text = AppStrings.T("សម្អាតអេក្រង់ និងប្រវត្តិ Terminal", "Clear screen & scrollback buffer");
         DescCopyPaste.Text = AppStrings.T("ចម្លង / បិទភ្ជាប់អត្ថបទ UTF-8 និងខ្មែរ", "Copy selection / Paste UTF-8 & Khmer");
-        DescZoom.Text = AppStrings.T("ពង្រីក / បង្រួម / កំណត់ទំហំអក្សរដើម (11px)", "Zoom font in / out / reset (11px)");
+        DescZoom.Text = AppStrings.T("ពង្រីក / បង្រួម / កំណត់ទំហំអក្សរដើម (12px)", "Zoom font in / out / reset (12px)");
         DescUnino.Text = AppStrings.T("បើកកម្មវិធីកែអត្ថបទ unino (គាំទ្រភាសាខ្មែរ)", "Launch unino editor (Khmer Unicode ready)");
         DescSettings.Text = AppStrings.T("បើកការកំណត់ UniShell", "Open UniShell Settings");
         DescShortcuts.Text = AppStrings.T("បង្ហាញបញ្ជីផ្លូវកាត់ក្តារចុចនេះ", "Show this Shortcuts dialog");
