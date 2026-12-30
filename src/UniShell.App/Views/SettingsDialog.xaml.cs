@@ -31,6 +31,12 @@ public sealed partial class SettingsDialog : ContentDialog
         ThemeCombo.ItemsSource = ThemePalette.BuiltInThemes.Select(t => t.Name).ToList();
         ThemeCombo.SelectedItem = options.Theme.Name;
 
+        var uiFonts = FontFallbackManager.GetAvailableUiFonts();
+        UiFontCombo.ItemsSource = uiFonts;
+        UiFontCombo.SelectedItem = uiFonts.FirstOrDefault(f =>
+            string.Equals(f, options.UiFontFamily, StringComparison.OrdinalIgnoreCase)) ?? uiFonts[0];
+        FontFamily = new FontFamily(FontFallbackManager.ResolveUiFontStack(options.UiFontFamily));
+
         var monoFonts = FontFallbackManager.GetAvailableMonospaceFonts();
         PrimaryFontCombo.ItemsSource = monoFonts;
         PrimaryFontCombo.SelectedItem = FontFallbackManager.IsBundledFontName(options.PrimaryFontFamily) && monoFonts.Contains(FontFallbackManager.BundledFontDisplayName)
@@ -106,6 +112,8 @@ public sealed partial class SettingsDialog : ContentDialog
         AppThemeCombo.SelectedIndex = themeIdx;
 
         SectionFontsHeader.Text = AppStrings.SectionFontsTitle;
+        UiFontRowTitle.Text = AppStrings.UiFontHeader;
+        UiFontRowSubtitle.Text = AppStrings.UiFontSubtitle;
         PrimaryFontRowTitle.Text = AppStrings.PrimaryFontHeader;
         PrimaryFontRowSubtitle.Text = AppStrings.PrimaryFontSubtitle;
         KhmerFontRowTitle.Text = AppStrings.KhmerFontHeader;
@@ -310,6 +318,14 @@ public sealed partial class SettingsDialog : ContentDialog
         }
     }
 
+    private void UiFontCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isInitializing && UiFontCombo.SelectedItem is string fontName)
+        {
+            FontFamily = new FontFamily(FontFallbackManager.ResolveUiFontStack(fontName));
+        }
+    }
+
     private void KhmerFontCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_isInitializing)
@@ -360,6 +376,11 @@ public sealed partial class SettingsDialog : ContentDialog
             {
                 _options.Theme = theme;
             }
+        }
+
+        if (UiFontCombo.SelectedItem is string uiFont)
+        {
+            _options.UiFontFamily = uiFont;
         }
 
         if (PrimaryFontCombo.SelectedItem is string primaryFont)

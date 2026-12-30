@@ -87,6 +87,8 @@ public static class AppStrings
     public static string ClipboardMediaCleared(int count) => T($"បានសម្អាតឯកសារបណ្តោះអាសន្នចំនួន {count}។", $"Cleared {count} temporary clip(s).");
 
     public static string SectionFontsTitle => T("ពុម្ពអក្សរ និងភាសាខ្មែរ", "Fonts & Khmer Unicode");
+    public static string UiFontHeader => T("ពុម្ពអក្សរ UI និងរបារជំនួយ (Settings & Hints)", "UI & Hints Font (Settings & Hints)");
+    public static string UiFontSubtitle => T("ប្រើសម្រាប់ផ្ទាំង Settings, ផ្លូវកាត់ និងរបារជំនួយខាងក្រោម", "Used for Settings modal, Shortcuts & bottom Hints dock");
     public static string PrimaryFontHeader => T("ពុម្ពអក្សរកូដចម្បង", "Primary Monospace / Nerd Font");
     public static string PrimaryFontSubtitle => T("សម្រាប់អក្សរឡាតាំង និងនិមិត្តសញ្ញា Nerd Font", "Used for Latin code, Powerline & Nerd Font icons");
     public static string KhmerFontHeader => T("ពុម្ពអក្សរខ្មែរ (OpenType)", "Khmer Fallback Font");

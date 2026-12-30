@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using UniShell.App.Services;
 using UniShell.App.Views;
 using UniShell.Core.Profiles;
@@ -44,6 +45,7 @@ public sealed partial class MainWindow : Window
 
         ApplyLanguage(_renderOptions.Language);
         ApplyAppTheme(_renderOptions.AppTheme);
+        ApplyUiFont(_renderOptions.UiFontFamily);
         _uiSettings.ColorValuesChanged += OnSystemColorValuesChanged;
 
         _profiles = ShellProfile.DiscoverDefaultProfiles();
@@ -186,6 +188,19 @@ public sealed partial class MainWindow : Window
 
         ThemeToggleIcon.Glyph = glyph;
         ToolTipService.SetToolTip(ThemeToggleButton, AppStrings.ThemeTooltip(mode));
+    }
+
+    private void ApplyUiFont(string uiFontFamily)
+    {
+        var font = new FontFamily(FontFallbackManager.ResolveUiFontStack(uiFontFamily));
+        ShellTabs.FontFamily = font;
+        HintPaletteLabel.FontFamily = font;
+        HintNewTabLabel.FontFamily = font;
+        HintGridLabel.FontFamily = font;
+        HintSearchLabel.FontFamily = font;
+        HintUninoLabel.FontFamily = font;
+        HintFullscreenLabel.FontFamily = font;
+        HintSettingsLabel.FontFamily = font;
     }
 
     private void ApplyLanguage(AppLanguage language)
@@ -449,7 +464,7 @@ public sealed partial class MainWindow : Window
         }
         if (!shift && (e.Key == VirtualKey.Number0 || e.Key == VirtualKey.NumberPad0))
         {
-            _renderOptions.FontSize = 12f;
+            _renderOptions.FontSize = 11f;
             RefreshAllTabsStyle();
             return true;
         }
@@ -665,7 +680,8 @@ public sealed partial class MainWindow : Window
             var dialog = new CommandPaletteDialog(commands)
             {
                 XamlRoot = Content.XamlRoot,
-                RequestedTheme = WindowRootGrid.RequestedTheme
+                RequestedTheme = WindowRootGrid.RequestedTheme,
+                FontFamily = new FontFamily(FontFallbackManager.ResolveUiFontStack(_renderOptions.UiFontFamily))
             };
             await dialog.ShowAsync();
             chosen = dialog.SelectedCommand;
@@ -790,7 +806,8 @@ public sealed partial class MainWindow : Window
             var dialog = new ShortcutsDialog
             {
                 XamlRoot = Content.XamlRoot,
-                RequestedTheme = WindowRootGrid.RequestedTheme
+                RequestedTheme = WindowRootGrid.RequestedTheme,
+                FontFamily = new FontFamily(FontFallbackManager.ResolveUiFontStack(_renderOptions.UiFontFamily))
             };
             await dialog.ShowAsync();
         }
@@ -829,6 +846,7 @@ public sealed partial class MainWindow : Window
                 dialog.ApplyToOptions();
                 ApplyLanguage(_renderOptions.Language);
                 ApplyAppTheme(_renderOptions.AppTheme);
+                ApplyUiFont(_renderOptions.UiFontFamily);
                 AppSettingsStore.Save(_renderOptions);
                 RefreshAllTabsStyle();
             }

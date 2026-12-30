@@ -48,19 +48,15 @@
         </Grid>
     </ContentDialog.Title>
 
-    <Border CornerRadius="12"
-            Background="{ThemeResource LayerFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            Width="736"
-            Height="496">
-        <NavigationView x:Name="SidebarNav"
-                        PaneDisplayMode="Left"
-                        IsBackButtonVisible="Collapsed"
-                        IsSettingsVisible="False"
-                        IsPaneToggleButtonVisible="False"
-                        OpenPaneLength="192"
-                        SelectionChanged="SidebarNav_SelectionChanged">
+    <NavigationView x:Name="SidebarNav"
+                    Width="736"
+                    Height="496"
+                    PaneDisplayMode="Left"
+                    IsBackButtonVisible="Collapsed"
+                    IsSettingsVisible="False"
+                    IsPaneToggleButtonVisible="False"
+                    OpenPaneLength="192"
+                    SelectionChanged="SidebarNav_SelectionChanged">
 
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="NavAppearanceItem" Tag="appearance">
@@ -296,10 +292,25 @@
                                    Style="{ThemeResource SubtitleTextBlockStyle}"
                                    Margin="2,0,0,6" />
 
-                        <Border CornerRadius="10" Padding="14,12"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                BorderThickness="1">
+                        <Border Style="{StaticResource UniShellSettingsCardStyle}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE8E9;" FontSize="16" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock x:Name="UiFontRowTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock x:Name="UiFontRowSubtitle" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ComboBox x:Name="UiFontCombo" Grid.Column="2" Width="190" CornerRadius="8" VerticalAlignment="Center"
+                                          SelectionChanged="UiFontCombo_SelectionChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource UniShellSettingsCardStyle}">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -489,5 +500,4 @@
                 </Grid>
             </ScrollViewer>
         </NavigationView>
-    </Border>
 </ContentDialog>

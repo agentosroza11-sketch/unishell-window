@@ -206,6 +206,45 @@ public static class FontFallbackManager
         return list;
     }
 
+    public static IReadOnlyList<string> GetAvailableUiFonts()
+    {
+        var installed = GetInstalledFontFamilies();
+        var list = new List<string>();
+        string[] preferred =
+        [
+            "AgentosUI",
+            "AgentosUI-NumKh",
+            "Segoe UI Variable",
+            "Segoe UI",
+            "Noto Sans Khmer",
+            "Kantumruy Pro",
+            "Khmer OS Siemreap",
+            "Khmer OS Battambang",
+            "Leelawadee UI"
+        ];
+
+        foreach (string candidate in preferred)
+        {
+            if (installed.Contains(candidate) && !list.Contains(candidate, StringComparer.OrdinalIgnoreCase))
+            {
+                list.Add(candidate);
+            }
+        }
+
+        if (list.Count == 0)
+        {
+            list.Add("Segoe UI");
+        }
+
+        return list;
+    }
+
+    public static string ResolveUiFontStack(string? preferred)
+    {
+        string primary = string.IsNullOrWhiteSpace(preferred) ? "AgentosUI" : preferred.Trim();
+        return $"{primary}, Segoe UI Variable, Segoe UI";
+    }
+
     public static IReadOnlyList<string> GetAvailableKhmerFonts()
     {
         var installed = GetInstalledFontFamilies();

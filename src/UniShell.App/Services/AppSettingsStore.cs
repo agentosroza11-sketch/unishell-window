@@ -14,9 +14,10 @@ public static class AppSettingsStore
         public string AppTheme { get; set; } = "System";
         public string Language { get; set; } = "Khmer";
         public string TerminalTheme { get; set; } = "UniShell Dark";
+        public string UiFontFamily { get; set; } = "AgentosUI";
         public string PrimaryFontFamily { get; set; } = "JetBrainsMono Nerd Font Mono";
         public string KhmerFontFamily { get; set; } = "AgentosUI";
-        public float FontSize { get; set; } = 12f;
+        public float FontSize { get; set; } = 11f;
         public float LineHeightMultiplier { get; set; } = 1.25f;
         public string CursorStyle { get; set; } = "Bar";
     }
@@ -59,6 +60,11 @@ public static class AppSettingsStore
                 options.Theme = palette;
             }
 
+            if (!string.IsNullOrWhiteSpace(data.UiFontFamily))
+            {
+                options.UiFontFamily = data.UiFontFamily;
+            }
+
             if (!string.IsNullOrWhiteSpace(data.PrimaryFontFamily))
             {
                 options.PrimaryFontFamily = data.PrimaryFontFamily;
@@ -97,6 +103,7 @@ public static class AppSettingsStore
                 AppTheme = options.AppTheme.ToString(),
                 Language = options.Language.ToString(),
                 TerminalTheme = options.Theme.Name,
+                UiFontFamily = options.UiFontFamily,
                 PrimaryFontFamily = options.PrimaryFontFamily,
                 KhmerFontFamily = options.KhmerFontFamily,
                 FontSize = options.FontSize,

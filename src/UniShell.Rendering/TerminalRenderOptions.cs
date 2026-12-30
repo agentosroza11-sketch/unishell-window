@@ -24,9 +24,10 @@ public sealed class TerminalRenderOptions
 {
     public AppThemeMode AppTheme { get; set; } = AppThemeMode.System;
     public AppLanguage Language { get; set; } = AppLanguage.Khmer;
+    public string UiFontFamily { get; set; } = "AgentosUI";
     public string PrimaryFontFamily { get; set; } = "JetBrainsMono Nerd Font Mono";
     public string KhmerFontFamily { get; set; } = "AgentosUI";
-    public float FontSize { get; set; } = 12f;
+    public float FontSize { get; set; } = 11f;
     /// <summary>
     /// Extra vertical line-height multiplier so stacked Khmer Coeng subscripts and above/below
     /// vowels render without top or bottom clipping.
