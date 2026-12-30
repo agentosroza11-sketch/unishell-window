@@ -49,7 +49,7 @@ public static class TerminalKeyMapper
 
         return key switch
         {
-            VirtualKey.Enter => "\r",
+            VirtualKey.Enter => shift ? "\n" : "\r",
             VirtualKey.Back => "\x7f",
             VirtualKey.Tab => shift ? "\x1b[Z" : "\t",
             VirtualKey.Escape => "\x1b",

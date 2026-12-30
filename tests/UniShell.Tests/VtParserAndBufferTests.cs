@@ -53,4 +53,27 @@ public sealed class VtParserAndBufferTests
         parser.Feed("\x1b[?1049l");
         Assert.Equal("Primary ខ្មែរ", buffer.GetLineText(0));
     }
+
+    [Fact]
+    public void Feed_SynchronizedOutputAndScrollbackSearch_WorksForKhmer()
+    {
+        var buffer = new TerminalBuffer(40, 4);
+        var parser = new VtParser(buffer);
+
+        int changeCount = 0;
+        buffer.BufferChanged += () => changeCount++;
+
+        parser.Feed("\x1b[?2026h"); // Begin synchronized output
+        Assert.True(buffer.SynchronizedOutput);
+        int before = changeCount;
+        parser.Feed("Line 1 សួស្តី\r\nLine 2 កម្ពុជា\r\n");
+        Assert.Equal(before, changeCount); // Batched while ?2026h is active
+
+        parser.Feed("\x1b[?2026l"); // End synchronized output -> flushes notification
+        Assert.False(buffer.SynchronizedOutput);
+        Assert.True(changeCount > before);
+
+        var matches = buffer.FindMatches("កម្ពុជា");
+        Assert.Single(matches);
+    }
 }

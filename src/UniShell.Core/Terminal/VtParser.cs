@@ -391,6 +391,16 @@ public sealed class VtParser
                 case 2004: // Bracketed paste mode
                     _buffer.BracketedPasteMode = enable;
                     break;
+                case 2026: // Synchronized output (opencode / Ghostty / WezTerm flicker-free frames)
+                    _buffer.SynchronizedOutput = enable;
+                    if (!enable)
+                    {
+                        _buffer.NotifyChanged();
+                    }
+                    break;
+                case 2027: // Unicode grapheme clustering mode
+                    _buffer.GraphemeClusteringMode = enable;
+                    break;
             }
         }
     }

@@ -21,10 +21,13 @@ public sealed partial class TerminalPaneGrid : UserControl, IDisposable
     private readonly List<PaneEntry> _panes = new();
     private readonly SolidColorBrush _activeBorderBrush = new(Color.FromArgb(255, 136, 192, 208));
     private readonly SolidColorBrush _inactiveBorderBrush = new(Color.FromArgb(255, 42, 47, 58));
+    private bool _isZoomed;
     private bool _disposed;
 
+    internal ShellProfile Profile => _profile;
     public int GridRows { get; private set; } = 1;
     public int GridColumns { get; private set; } = 1;
+    public bool IsZoomed => _isZoomed;
     public TerminalView? ActivePane { get; private set; }
 
     public event Action<string>? ActiveTitleChanged;
@@ -51,6 +54,7 @@ public sealed partial class TerminalPaneGrid : UserControl, IDisposable
 
     public void SetGridLayout(int rows, int cols)
     {
+        _isZoomed = false;
         rows = Math.Clamp(rows, 1, 4);
         cols = Math.Clamp(cols, 1, 4);
 
@@ -100,6 +104,9 @@ public sealed partial class TerminalPaneGrid : UserControl, IDisposable
             pane.Col = c;
             Grid.SetRow(pane.Container, r);
             Grid.SetColumn(pane.Container, c);
+            Grid.SetRowSpan(pane.Container, 1);
+            Grid.SetColumnSpan(pane.Container, 1);
+            pane.Container.Visibility = Visibility.Visible;
             pane.HeaderBar.Visibility = showHeaders ? Visibility.Visible : Visibility.Collapsed;
             pane.Container.BorderThickness = showHeaders ? new Thickness(1.5) : new Thickness(0);
         }
@@ -263,6 +270,71 @@ public sealed partial class TerminalPaneGrid : UserControl, IDisposable
                 ? _activeBorderBrush
                 : _inactiveBorderBrush;
         }
+    }
+
+    public void MoveFocus(int dRow, int dCol)
+    {
+        if (_panes.Count <= 1 || _isZoomed)
+        {
+            return;
+        }
+
+        PaneEntry? current = _panes.FirstOrDefault(p => ReferenceEquals(p.View, ActivePane));
+        if (current is null)
+        {
+            return;
+        }
+
+        int targetRow = Math.Clamp(current.Row + dRow, 0, GridRows - 1);
+        int targetCol = Math.Clamp(current.Col + dCol, 0, GridColumns - 1);
+        PaneEntry? next = _panes.FirstOrDefault(p => p.Row == targetRow && p.Col == targetCol);
+        if (next is not null && !ReferenceEquals(next, current))
+        {
+            SetActivePane(next);
+        }
+    }
+
+    public void ToggleZoomActivePane()
+    {
+        if (_panes.Count <= 1)
+        {
+            return;
+        }
+
+        PaneEntry? active = _panes.FirstOrDefault(p => ReferenceEquals(p.View, ActivePane)) ?? _panes[0];
+        _isZoomed = !_isZoomed;
+
+        if (_isZoomed)
+        {
+            foreach (PaneEntry pane in _panes)
+            {
+                if (ReferenceEquals(pane, active))
+                {
+                    pane.Container.Visibility = Visibility.Visible;
+                    Grid.SetRow(pane.Container, 0);
+                    Grid.SetColumn(pane.Container, 0);
+                    Grid.SetRowSpan(pane.Container, GridRows);
+                    Grid.SetColumnSpan(pane.Container, GridColumns);
+                }
+                else
+                {
+                    pane.Container.Visibility = Visibility.Collapsed;
+                }
+            }
+        }
+        else
+        {
+            foreach (PaneEntry pane in _panes)
+            {
+                pane.Container.Visibility = Visibility.Visible;
+                Grid.SetRow(pane.Container, pane.Row);
+                Grid.SetColumn(pane.Container, pane.Col);
+                Grid.SetRowSpan(pane.Container, 1);
+                Grid.SetColumnSpan(pane.Container, 1);
+            }
+        }
+
+        active.View.FocusInput();
     }
 
     public void FocusActivePane()

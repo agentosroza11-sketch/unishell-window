@@ -28,6 +28,15 @@ public sealed class TerminalBuffer
     public bool CursorVisible { get; set; } = true;
     public bool BracketedPasteMode { get; set; }
     public bool ApplicationCursorKeys { get; set; }
+    /// <summary>
+    /// DEC Private Mode ?2026 (Synchronized Output): batches redraw notifications until disabled
+    /// so modern TUIs (opencode, unino, vim) render flicker-free.
+    /// </summary>
+    public bool SynchronizedOutput { get; set; }
+    /// <summary>
+    /// DEC Private Mode ?2027 (Unicode Grapheme Clustering): advertised to modern TUIs.
+    /// </summary>
+    public bool GraphemeClusteringMode { get; set; } = true;
     public int ScrollTop { get; private set; }
     public int ScrollBottom { get; private set; }
     public CellAttributes CurrentAttributes { get; set; } = CellAttributes.Default;
@@ -515,7 +524,71 @@ public sealed class TerminalBuffer
         WorkingDirectoryChanged?.Invoke(path);
     }
 
-    public void NotifyChanged() => BufferChanged?.Invoke();
+    public void NotifyChanged()
+    {
+        if (!SynchronizedOutput)
+        {
+            BufferChanged?.Invoke();
+        }
+    }
+
+    public void ClearAll()
+    {
+        lock (_lock)
+        {
+            _scrollback.Clear();
+            for (int r = 0; r < Rows; r++)
+            {
+                ActiveGrid[r] = CreateEmptyRow(Columns, CurrentAttributes);
+            }
+            CursorRow = 0;
+            CursorCol = 0;
+        }
+        BufferChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Searches scrollback + active screen for all lines containing <paramref name="query"/> (case-insensitive, UTF-8/Khmer safe).
+    /// Returns list of (ScrollOffsetFromBottom, VisualRow) matches from newest to oldest.
+    /// </summary>
+    public List<(int ScrollOffsetFromBottom, int VisualRow)> FindMatches(string query)
+    {
+        var matches = new List<(int ScrollOffsetFromBottom, int VisualRow)>();
+        if (string.IsNullOrEmpty(query))
+        {
+            return matches;
+        }
+
+        lock (_lock)
+        {
+            int sbCount = _usingAltScreen ? 0 : _scrollback.Count;
+            int totalLines = sbCount + Rows;
+            var sb = new StringBuilder(Columns);
+
+            for (int virtualIdx = totalLines - 1; virtualIdx >= 0; virtualIdx--)
+            {
+                TerminalCell[] row = virtualIdx < sbCount
+                    ? _scrollback[virtualIdx]
+                    : ActiveGrid[virtualIdx - sbCount];
+
+                sb.Clear();
+                for (int c = 0; c < row.Length; c++)
+                {
+                    if (row[c].Width == 0) continue;
+                    sb.Append(row[c].Text);
+                }
+
+                if (sb.ToString().Contains(query, StringComparison.OrdinalIgnoreCase))
+                {
+                    int desiredOffset = Math.Clamp(sbCount - Math.Max(0, virtualIdx - Rows / 2), 0, sbCount);
+                    int visualRow = Math.Clamp(virtualIdx - (sbCount - desiredOffset), 0, Rows - 1);
+                    matches.Add((desiredOffset, visualRow));
+                }
+            }
+        }
+
+        return matches;
+    }
 
     private void ScrollUpInternal(int lines)
     {

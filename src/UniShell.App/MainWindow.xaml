@@ -137,6 +137,12 @@
                             <FontIcon x:Name="ThemeToggleIcon" Glyph="&#xE793;" FontSize="14" />
                         </Button>
 
+                        <Button x:Name="FullscreenButton"
+                                Click="FullscreenButton_Click"
+                                Padding="6,4">
+                            <FontIcon x:Name="FullscreenIcon" Glyph="&#xE740;" FontSize="14" />
+                        </Button>
+
                         <Button x:Name="ShortcutsButton"
                                 Click="ShortcutsButton_Click"
                                 Padding="6,4">

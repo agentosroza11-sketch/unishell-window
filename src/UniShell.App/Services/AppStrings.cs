@@ -26,6 +26,11 @@ public static class AppStrings
     public static string ProfileMenuTooltip => T("ផ្ទាំងថ្មីតាម Profile (Ctrl+Shift+T)", "New Tab with Shell Profile (Ctrl+Shift+T)");
     public static string ShortcutsTooltip => T("ផ្លូវកាត់ក្តារចុច (Ctrl+Shift+?)", "Keyboard Shortcuts (Ctrl+Shift+?)");
     public static string SettingsTooltip => T("ការកំណត់ UniShell (Ctrl+,)", "UniShell Settings (Ctrl+,)");
+    public static string FullscreenTooltip(bool isFull) => isFull
+        ? T("ចាកចេញពីពេញអេក្រង់ (F11 / Alt+Enter)", "Exit Fullscreen (F11 / Alt+Enter)")
+        : T("បង្ហាញពេញអេក្រង់ (F11 / Alt+Enter)", "Toggle Fullscreen (F11 / Alt+Enter)");
+    public static string CommandPaletteTitle => T("បញ្ជីពាក្យបញ្ជា (Command Palette)", "Command Palette");
+    public static string CommandPalettePlaceholder => T("ស្វែងរកពាក្យបញ្ជា ឬ Theme...", "Search commands or themes...");
     public static string HideHintsTooltip => T("លាក់របារជំនួយផ្លូវកាត់ (Ctrl+Shift+H)", "Hide hints bar (Ctrl+Shift+H to toggle)");
 
     // Bottom shortcut hints bar
@@ -87,7 +92,7 @@ public static class AppStrings
     public static string UninoShortcutsHeader => T("ផ្លូវកាត់ក្នុង UniNo", "UniNo Shortcuts");
 
     public static string SectionAboutTitle => T("អំពី UniShell", "About UniShell");
-    public static string AboutSubtitle => T("UniShell 1.1 — PowerShell Terminal បង្កើតដោយ C# + WinUI 3", "UniShell 1.1 — C# + WinUI 3 PowerShell Terminal");
+    public static string AboutSubtitle => T("UniShell 1.2 — PowerShell Terminal បង្កើតដោយ C# + WinUI 3", "UniShell 1.2 — C# + WinUI 3 PowerShell Terminal");
     public static string AboutDesc => T(
         "បង្កើតឡើងដោយប្រើ Windows ConPTY, Win2D / DirectWrite OpenType សម្រាប់អក្សរខ្មែរ (U+1780–U+17FF), ក្រឡា Terminal ច្រើនក្នុងផ្ទាំងតែមួយ, ពណ៌ Theme ចំនួន ១៤, កម្មវិធីប្តូរ Oh My Posh និងកម្មវិធីកែអត្ថបទ UniNo។",
         "Built with Windows ConPTY, Win2D / DirectWrite OpenType shaping for Khmer Unicode (U+1780–U+17FF), multi-terminal Rows × Cols grid tabs, 14 built-in color themes, Oh My Posh theme switcher, and the UniNo Khmer text editor.");

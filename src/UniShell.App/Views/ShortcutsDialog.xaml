@@ -52,21 +52,30 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <TextBlock Text="Ctrl + Shift + T" FontFamily="Consolas" FontWeight="SemiBold" />
                     <TextBlock x:Name="DescNewTab" Grid.Column="1" />
-                    <TextBlock Grid.Row="1" Text="Ctrl + Shift + W" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescCloseTab" Grid.Row="1" Grid.Column="1" />
-                    <TextBlock Grid.Row="2" Text="Ctrl + Tab" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescSwitchTab" Grid.Row="2" Grid.Column="1" />
-                    <TextBlock Grid.Row="3" Text="Ctrl + Shift + G" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescGrid" Grid.Row="3" Grid.Column="1" />
-                    <TextBlock Grid.Row="4" Text="Ctrl + Shift + D / E" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescSplit" Grid.Row="4" Grid.Column="1" />
-                    <TextBlock Grid.Row="5" Text="Ctrl + Shift + 1 / 2" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescPresetGrid" Grid.Row="5" Grid.Column="1" />
-                    <TextBlock Grid.Row="6" Text="Ctrl + Shift + H" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescToggleHints" Grid.Row="6" Grid.Column="1" />
+                    <TextBlock Grid.Row="1" Text="Ctrl + Shift + B" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescDupTab" Grid.Row="1" Grid.Column="1" />
+                    <TextBlock Grid.Row="2" Text="Ctrl + Shift + W" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescCloseTab" Grid.Row="2" Grid.Column="1" />
+                    <TextBlock Grid.Row="3" Text="Ctrl + Tab" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescSwitchTab" Grid.Row="3" Grid.Column="1" />
+                    <TextBlock Grid.Row="4" Text="Ctrl + Shift + G" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescGrid" Grid.Row="4" Grid.Column="1" />
+                    <TextBlock Grid.Row="5" Text="Ctrl + Shift + D / E" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescSplit" Grid.Row="5" Grid.Column="1" />
+                    <TextBlock Grid.Row="6" Text="Alt + Arrows" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescPaneNav" Grid.Row="6" Grid.Column="1" />
+                    <TextBlock Grid.Row="7" Text="Ctrl + Shift + Z" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescZoomPane" Grid.Row="7" Grid.Column="1" />
+                    <TextBlock Grid.Row="8" Text="F11 / Alt + Enter" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescFullscreen" Grid.Row="8" Grid.Column="1" />
+                    <TextBlock Grid.Row="9" Text="Ctrl + Shift + H" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescToggleHints" Grid.Row="9" Grid.Column="1" />
                 </Grid>
             </StackPanel>
 
@@ -83,17 +92,29 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="Ctrl + Shift + C / V" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescCopyPaste" Grid.Column="1" />
-                    <TextBlock Grid.Row="1" Text="Ctrl + (+ / - / 0)" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescZoom" Grid.Row="1" Grid.Column="1" />
-                    <TextBlock Grid.Row="2" Text="Ctrl + Shift + N" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescUnino" Grid.Row="2" Grid.Column="1" />
-                    <TextBlock Grid.Row="3" Text="Ctrl + ," FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescSettings" Grid.Row="3" Grid.Column="1" />
-                    <TextBlock Grid.Row="4" Text="Ctrl + Shift + ?" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescShortcuts" Grid.Row="4" Grid.Column="1" />
+                    <TextBlock Text="Shift + Enter" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescShiftEnter" Grid.Column="1" />
+                    <TextBlock Grid.Row="1" Text="Ctrl + Shift + P" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescPalette" Grid.Row="1" Grid.Column="1" />
+                    <TextBlock Grid.Row="2" Text="Ctrl + Shift + F" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescSearch" Grid.Row="2" Grid.Column="1" />
+                    <TextBlock Grid.Row="3" Text="Ctrl + Shift + L" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescClear" Grid.Row="3" Grid.Column="1" />
+                    <TextBlock Grid.Row="4" Text="Ctrl + Shift + C / V" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescCopyPaste" Grid.Row="4" Grid.Column="1" />
+                    <TextBlock Grid.Row="5" Text="Ctrl + (+ / - / 0)" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescZoom" Grid.Row="5" Grid.Column="1" />
+                    <TextBlock Grid.Row="6" Text="Ctrl + Shift + N" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescUnino" Grid.Row="6" Grid.Column="1" />
+                    <TextBlock Grid.Row="7" Text="Ctrl + ," FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescSettings" Grid.Row="7" Grid.Column="1" />
+                    <TextBlock Grid.Row="8" Text="Ctrl + Shift + ?" FontFamily="Consolas" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DescShortcuts" Grid.Row="8" Grid.Column="1" />
                 </Grid>
             </StackPanel>
 

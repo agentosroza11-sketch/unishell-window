@@ -35,6 +35,7 @@ public sealed class ShellProfile
             "$env:TERM = 'xterm-256color'; " +
             "$env:COLORTERM = 'truecolor'; " +
             $"$env:PATH = '{appDir};' + $env:PATH; " +
+            "if (Get-Module PSReadLine) { Set-PSReadLineKeyHandler -Key 'Ctrl+j' -Function AddLine -ErrorAction SilentlyContinue }; " +
             "chcp 65001 > $null\"";
 
         string? pwshPath = FindExecutableOnPath("pwsh.exe");

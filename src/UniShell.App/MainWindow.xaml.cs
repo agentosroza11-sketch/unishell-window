@@ -1,5 +1,6 @@
 using Microsoft.UI;
 using Microsoft.UI.Input;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -22,6 +23,7 @@ public sealed partial class MainWindow : Window
     private readonly UISettings _uiSettings = new();
     private readonly string? _initialWorkingDirectory;
     private bool _isDialogOpen;
+    private bool _isFullscreen;
 
     public MainWindow(string? initialWorkingDirectory = null)
     {
@@ -201,6 +203,7 @@ public sealed partial class MainWindow : Window
         ToolTipService.SetToolTip(GridLayoutButton, AppStrings.GridTooltip);
         ToolTipService.SetToolTip(LanguageToggleButton, AppStrings.LanguageTooltip);
         ToolTipService.SetToolTip(ThemeToggleButton, AppStrings.ThemeTooltip(_renderOptions.AppTheme));
+        ToolTipService.SetToolTip(FullscreenButton, AppStrings.FullscreenTooltip(_isFullscreen));
         ToolTipService.SetToolTip(ShortcutsButton, AppStrings.ShortcutsTooltip);
         ToolTipService.SetToolTip(SettingsButton, AppStrings.SettingsTooltip);
         ToolTipService.SetToolTip(HideHintsBarButton, AppStrings.HideHintsTooltip);
@@ -209,6 +212,7 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(GridLayoutButton, AppStrings.GridTooltip);
         AutomationProperties.SetName(LanguageToggleButton, AppStrings.LanguageTooltip);
         AutomationProperties.SetName(ThemeToggleButton, AppStrings.ThemeTooltip(_renderOptions.AppTheme));
+        AutomationProperties.SetName(FullscreenButton, AppStrings.FullscreenTooltip(_isFullscreen));
         AutomationProperties.SetName(ShortcutsButton, AppStrings.ShortcutsTooltip);
         AutomationProperties.SetName(SettingsButton, AppStrings.SettingsTooltip);
         AutomationProperties.SetName(HideHintsBarButton, AppStrings.HideHintsTooltip);
@@ -315,9 +319,28 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private void FullscreenButton_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleFullscreen();
+    }
+
+    private void ToggleFullscreen()
+    {
+        _isFullscreen = !_isFullscreen;
+        AppWindow.SetPresenter(_isFullscreen
+            ? AppWindowPresenterKind.FullScreen
+            : AppWindowPresenterKind.Overlapped);
+
+        FullscreenIcon.Glyph = _isFullscreen ? "\uE73F" : "\uE740";
+        string tip = AppStrings.FullscreenTooltip(_isFullscreen);
+        ToolTipService.SetToolTip(FullscreenButton, tip);
+        AutomationProperties.SetName(FullscreenButton, tip);
+        ActivePaneGrid?.FocusActivePane();
+    }
+
     private async void WindowRootGrid_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (_isDialogOpen || GridLayoutFlyout.IsOpen)
+        if (_isDialogOpen || GridLayoutFlyout.IsOpen || ActiveTerminal is { IsSearchOpen: true })
         {
             return;
         }
@@ -339,6 +362,26 @@ public sealed partial class MainWindow : Window
         bool ctrl = IsKeyDown(VirtualKey.Control);
         bool alt = IsKeyDown(VirtualKey.Menu);
         bool shift = IsKeyDown(VirtualKey.Shift);
+
+        // F11 or Alt+Enter -> Toggle Fullscreen Terminal
+        if ((!ctrl && !alt && !shift && e.Key == VirtualKey.F11)
+            || (!ctrl && alt && !shift && e.Key == VirtualKey.Enter))
+        {
+            ToggleFullscreen();
+            return true;
+        }
+
+        // Alt + Arrow Keys -> Move focus across Multi-Terminal Grid panes
+        if (!ctrl && alt && !shift && ActivePaneGrid is { } paneGrid && (paneGrid.GridRows > 1 || paneGrid.GridColumns > 1))
+        {
+            switch (e.Key)
+            {
+                case VirtualKey.Up: paneGrid.MoveFocus(-1, 0); return true;
+                case VirtualKey.Down: paneGrid.MoveFocus(1, 0); return true;
+                case VirtualKey.Left: paneGrid.MoveFocus(0, -1); return true;
+                case VirtualKey.Right: paneGrid.MoveFocus(0, 1); return true;
+            }
+        }
 
         if (!ctrl || alt)
         {
@@ -413,6 +456,26 @@ public sealed partial class MainWindow : Window
 
             case VirtualKey.Number2: // Grid 2x2
                 ApplyGridToActiveTab(2, 2);
+                return true;
+
+            case VirtualKey.Z: // Zoom / Unzoom Active Pane
+                ActivePaneGrid?.ToggleZoomActivePane();
+                return true;
+
+            case VirtualKey.F: // Search Terminal Scrollback
+                ActiveTerminal?.OpenSearch();
+                return true;
+
+            case VirtualKey.P: // Command Palette
+                _ = OpenCommandPaletteAsync();
+                return true;
+
+            case VirtualKey.L: // Clear Terminal Buffer
+                ActiveTerminal?.ClearTerminal();
+                return true;
+
+            case VirtualKey.B: // Duplicate Active Tab (same directory)
+                DuplicateActiveTab();
                 return true;
 
             case VirtualKey.N: // Launch UniNo Khmer Unicode Editor
@@ -497,9 +560,88 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OpenNewTab(ShellProfile profile)
+    private void DuplicateActiveTab()
     {
-        var paneGrid = new TerminalPaneGrid(profile, _renderOptions, _initialWorkingDirectory);
+        if (ActivePaneGrid is { } grid)
+        {
+            string? cwd = grid.ActivePane?.CurrentWorkingDirectory ?? _initialWorkingDirectory;
+            OpenNewTab(grid.Profile, cwd);
+        }
+    }
+
+    private async Task OpenCommandPaletteAsync()
+    {
+        if (_isDialogOpen || Content?.XamlRoot is null)
+        {
+            return;
+        }
+
+        var commands = new List<PaletteCommandItem>
+        {
+            new(AppStrings.T("បង្ហាញ / ចាកចេញពីពេញអេក្រង់ (Fullscreen)", "Toggle Fullscreen"), "F11 / Alt+Enter", ToggleFullscreen),
+            new(AppStrings.T("បើកផ្ទាំងថ្មី (New Tab)", "New Tab"), "Ctrl+Shift+T", () => { if (_profiles.Count > 0) OpenNewTab(_profiles[0]); }),
+            new(AppStrings.T("ចម្លងផ្ទាំងបច្ចុប្បន្ន (Duplicate Tab)", "Duplicate Tab"), "Ctrl+Shift+B", DuplicateActiveTab),
+            new(AppStrings.T("ស្វែងរកក្នុង Terminal (Search)", "Search Scrollback"), "Ctrl+Shift+F", () => ActiveTerminal?.OpenSearch()),
+            new(AppStrings.T("សម្អាតអេក្រង់ Terminal (Clear)", "Clear Terminal"), "Ctrl+Shift+L", () => ActiveTerminal?.ClearTerminal()),
+            new(AppStrings.T("បើកកម្មវិធីកែអត្ថបទ unino (ខ្មែរ)", "Launch unino Khmer Editor"), "Ctrl+Shift+N", LaunchUninoInActivePane),
+            new(AppStrings.T("ពង្រីក / បង្រួមផ្ទាំងសកម្ម (Zoom Pane)", "Zoom / Unzoom Active Pane"), "Ctrl+Shift+Z", () => ActivePaneGrid?.ToggleZoomActivePane()),
+            new(AppStrings.T("ក្រឡា 1×1", "Grid Layout: 1×1"), "Ctrl+Shift+1", () => ApplyGridToActiveTab(1, 1)),
+            new(AppStrings.T("ក្រឡា 1×2 (បំបែកជួរឈរ)", "Grid Layout: 1×2 (Columns)"), "Ctrl+Shift+D", () => ApplyGridToActiveTab(1, 2)),
+            new(AppStrings.T("ក្រឡា 2×1 (បំបែកជួរដេក)", "Grid Layout: 2×1 (Rows)"), "Ctrl+Shift+E", () => ApplyGridToActiveTab(2, 1)),
+            new(AppStrings.T("ក្រឡា 2×2", "Grid Layout: 2×2"), "Ctrl+Shift+2", () => ApplyGridToActiveTab(2, 2)),
+            new(AppStrings.T("ប្តូរភាសា (ខ្មែរ / English)", "Switch Language (Khmer / English)"), "", () => LanguageToggleButton_Click(this, new RoutedEventArgs())),
+            new(AppStrings.T("ប្តូរផ្ទៃកម្មវិធី (System / Dark / Light)", "Cycle App Theme"), "", () => ThemeToggleButton_Click(this, new RoutedEventArgs())),
+            new(AppStrings.T("បើកការកំណត់ (Settings)", "Open Settings"), "Ctrl+,", () => SettingsButton_Click(this, new RoutedEventArgs())),
+            new(AppStrings.T("បង្ហាញផ្លូវកាត់ក្តារចុច (Shortcuts)", "Show Keyboard Shortcuts"), "Ctrl+Shift+?", () => ShortcutsButton_Click(this, new RoutedEventArgs())),
+        };
+
+        foreach (ThemePalette palette in ThemePalette.BuiltInThemes)
+        {
+            ThemePalette captured = palette;
+            commands.Add(new PaletteCommandItem(
+                AppStrings.T($"ពណ៌ Terminal៖ {captured.Name}", $"Terminal Theme: {captured.Name}"),
+                "Theme",
+                () =>
+                {
+                    _renderOptions.Theme = captured;
+                    AppSettingsStore.Save(_renderOptions);
+                    RefreshAllTabsStyle();
+                }));
+        }
+
+        _isDialogOpen = true;
+        PaletteCommandItem? chosen = null;
+        try
+        {
+            var dialog = new CommandPaletteDialog(commands)
+            {
+                XamlRoot = Content.XamlRoot,
+                RequestedTheme = WindowRootGrid.RequestedTheme
+            };
+            await dialog.ShowAsync();
+            chosen = dialog.SelectedCommand;
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _isDialogOpen = false;
+        }
+
+        if (chosen is not null)
+        {
+            chosen.Execute();
+        }
+        else
+        {
+            ActivePaneGrid?.FocusActivePane();
+        }
+    }
+
+    private void OpenNewTab(ShellProfile profile, string? workingDirectory = null)
+    {
+        var paneGrid = new TerminalPaneGrid(profile, _renderOptions, workingDirectory ?? _initialWorkingDirectory);
         var tab = new TabViewItem
         {
             Header = profile.Name,

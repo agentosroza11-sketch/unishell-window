@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Graphics.Canvas.UI;
 using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Input;
@@ -33,6 +34,13 @@ public sealed partial class TerminalView : UserControl, IDisposable
     private TerminalSelection? _selection;
     private bool _suppressTextChanged;
     private bool _disposed;
+    private List<(int ScrollOffset, int VisualRow)> _searchMatches = new();
+    private int _searchMatchIndex = -1;
+
+    private static readonly Regex UrlRegex = new(@"https?://[^\s<>""'\)\]]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public string? CurrentWorkingDirectory => _buffer.WorkingDirectory ?? _workingDirectory;
+    public bool IsSearchOpen => SearchOverlay.Visibility == Visibility.Visible;
 
     public event Action<string>? TitleChanged;
     public event Action<int>? ProcessExited;
@@ -127,6 +135,88 @@ public sealed partial class TerminalView : UserControl, IDisposable
         _session?.SendInput(text);
         _scrollOffset = 0;
         _cursorBlinkOn = true;
+        TerminalCanvas.Invalidate();
+    }
+
+    public void ClearTerminal()
+    {
+        _buffer.ClearAll();
+        _scrollOffset = 0;
+        _selection = null;
+        _session?.SendInput("\x0c"); // Ctrl+L redraw prompt
+        TerminalCanvas.Invalidate();
+    }
+
+    public void OpenSearch()
+    {
+        SearchOverlay.Visibility = Visibility.Visible;
+        SearchTextBox.Focus(FocusState.Programmatic);
+        SearchTextBox.SelectAll();
+    }
+
+    public void CloseSearch()
+    {
+        SearchOverlay.Visibility = Visibility.Collapsed;
+        _searchMatches.Clear();
+        _searchMatchIndex = -1;
+        SearchMatchCountText.Text = string.Empty;
+        _selection = null;
+        TerminalCanvas.Invalidate();
+        FocusInput();
+    }
+
+    private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        string query = SearchTextBox.Text;
+        _searchMatches = _buffer.FindMatches(query);
+        _searchMatchIndex = _searchMatches.Count > 0 ? 0 : -1;
+        JumpToCurrentSearchMatch();
+    }
+
+    private void SearchTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Escape)
+        {
+            CloseSearch();
+            e.Handled = true;
+        }
+        else if (e.Key == VirtualKey.Enter)
+        {
+            bool shift = IsKeyDown(VirtualKey.Shift);
+            NavigateSearchMatch(shift ? -1 : 1);
+            e.Handled = true;
+        }
+    }
+
+    private void SearchPrevButton_Click(object sender, RoutedEventArgs e) => NavigateSearchMatch(-1);
+    private void SearchNextButton_Click(object sender, RoutedEventArgs e) => NavigateSearchMatch(1);
+    private void SearchCloseButton_Click(object sender, RoutedEventArgs e) => CloseSearch();
+
+    private void NavigateSearchMatch(int delta)
+    {
+        if (_searchMatches.Count == 0)
+        {
+            return;
+        }
+
+        _searchMatchIndex = (_searchMatchIndex + delta + _searchMatches.Count) % _searchMatches.Count;
+        JumpToCurrentSearchMatch();
+    }
+
+    private void JumpToCurrentSearchMatch()
+    {
+        if (_searchMatchIndex < 0 || _searchMatchIndex >= _searchMatches.Count)
+        {
+            SearchMatchCountText.Text = string.IsNullOrEmpty(SearchTextBox.Text) ? string.Empty : "0/0";
+            _selection = null;
+            TerminalCanvas.Invalidate();
+            return;
+        }
+
+        (int offset, int visualRow) = _searchMatches[_searchMatchIndex];
+        _scrollOffset = offset;
+        _selection = new TerminalSelection(visualRow, 0, visualRow, _buffer.Columns);
+        SearchMatchCountText.Text = $"{_searchMatchIndex + 1}/{_searchMatches.Count}";
         TerminalCanvas.Invalidate();
     }
 
@@ -405,10 +495,38 @@ public sealed partial class TerminalView : UserControl, IDisposable
             e.Handled = true;
             var pt = e.GetCurrentPoint(TerminalCanvas).Position;
             (int row, int col) = _renderer.HitTestCell((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
+
+            // Ctrl + Click opens any HTTP/HTTPS URL under the cursor
+            if (IsKeyDown(VirtualKey.Control))
+            {
+                string lineText = _buffer.GetLineText(row, _scrollOffset);
+                if (TryFindUrlAtColumn(lineText, col, out string url)
+                    && Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
+                {
+                    await Launcher.LaunchUriAsync(uri);
+                    return;
+                }
+            }
+
             _selection = new TerminalSelection(row, col, row, col);
             _isSelecting = true;
             TerminalCanvas.Invalidate();
         }
+    }
+
+    private static bool TryFindUrlAtColumn(string lineText, int col, out string url)
+    {
+        foreach (Match match in UrlRegex.Matches(lineText))
+        {
+            if (col >= match.Index && col <= match.Index + match.Length)
+            {
+                url = match.Value.TrimEnd('.', ',', ';', ')');
+                return true;
+            }
+        }
+
+        url = string.Empty;
+        return false;
     }
 
     private void RootGrid_PointerMoved(object sender, PointerRoutedEventArgs e)
