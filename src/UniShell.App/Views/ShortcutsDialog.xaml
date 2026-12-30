@@ -8,25 +8,52 @@
     DefaultButton="Close">
 
     <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">620</x:Double>
         <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
+        <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+
+        <Style x:Key="KeycapBorderStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="KeycapTextStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+        </Style>
     </ContentDialog.Resources>
 
     <ContentDialog.Title>
-        <Grid HorizontalAlignment="Stretch" MinWidth="440">
+        <Grid HorizontalAlignment="Stretch" MinWidth="520" Margin="0,0,0,4">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <Border Width="28" Height="28" CornerRadius="8"
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                    Margin="0,0,10,0" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE765;" FontSize="14"
+                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            </Border>
             <TextBlock x:Name="DialogTitleText"
+                       Grid.Column="1"
                        Text="ផ្លូវកាត់ក្តារចុច UniShell"
-                       FontSize="20"
-                       FontWeight="SemiBold"
+                       Style="{ThemeResource SubtitleTextBlockStyle}"
                        VerticalAlignment="Center" />
             <Button x:Name="ModalCloseButton"
-                    Grid.Column="1"
+                    Grid.Column="2"
                     Click="ModalCloseButton_Click"
-                    CornerRadius="8"
-                    Padding="8,6"
+                    Width="32" Height="32"
+                    CornerRadius="16"
+                    Padding="0"
                     Background="Transparent"
                     BorderThickness="0"
                     ToolTipService.ToolTip="បិទ (Close)">
@@ -35,114 +62,170 @@
         </Grid>
     </ContentDialog.Title>
 
-    <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="14" Width="450" Padding="0,4,12,4">
+    <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto" Padding="0,2,10,2">
+        <StackPanel Spacing="14" Width="530">
+
+            <!-- Category 1: Tabs & Multi-Terminal Grid -->
             <StackPanel Spacing="6">
-                <TextBlock x:Name="CatTabsText" FontWeight="SemiBold" FontSize="13" />
-                <Grid RowSpacing="4" ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="150" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Text="Ctrl + Shift + T" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescNewTab" Grid.Column="1" />
-                    <TextBlock Grid.Row="1" Text="Ctrl + Shift + B" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescDupTab" Grid.Row="1" Grid.Column="1" />
-                    <TextBlock Grid.Row="2" Text="Ctrl + Shift + W" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescCloseTab" Grid.Row="2" Grid.Column="1" />
-                    <TextBlock Grid.Row="3" Text="Ctrl + Tab" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescSwitchTab" Grid.Row="3" Grid.Column="1" />
-                    <TextBlock Grid.Row="4" Text="Ctrl + Shift + G" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescGrid" Grid.Row="4" Grid.Column="1" />
-                    <TextBlock Grid.Row="5" Text="Ctrl + Shift + D / E" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescSplit" Grid.Row="5" Grid.Column="1" />
-                    <TextBlock Grid.Row="6" Text="Alt + Arrows" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescPaneNav" Grid.Row="6" Grid.Column="1" />
-                    <TextBlock Grid.Row="7" Text="Ctrl + Shift + Z" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescZoomPane" Grid.Row="7" Grid.Column="1" />
-                    <TextBlock Grid.Row="8" Text="F11 / Alt + Enter" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescFullscreen" Grid.Row="8" Grid.Column="1" />
-                    <TextBlock Grid.Row="9" Text="Ctrl + Shift + H" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescToggleHints" Grid.Row="9" Grid.Column="1" />
-                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,0,0,0">
+                    <FontIcon Glyph="&#xF0E2;" FontSize="13" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock x:Name="CatTabsText" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                </StackPanel>
+                <Border CornerRadius="10" Padding="14,10"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1">
+                    <Grid RowSpacing="8" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="DescNewTab" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + T" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescDupTab" Grid.Row="1" VerticalAlignment="Center" />
+                        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + B" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescCloseTab" Grid.Row="2" VerticalAlignment="Center" />
+                        <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + W" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescSwitchTab" Grid.Row="3" VerticalAlignment="Center" />
+                        <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Tab" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescGrid" Grid.Row="4" VerticalAlignment="Center" />
+                        <Border Grid.Row="4" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + G" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescSplit" Grid.Row="5" VerticalAlignment="Center" />
+                        <Border Grid.Row="5" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + D / E" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescPaneNav" Grid.Row="6" VerticalAlignment="Center" />
+                        <Border Grid.Row="6" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Alt + Arrows" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescZoomPane" Grid.Row="7" VerticalAlignment="Center" />
+                        <Border Grid.Row="7" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + Z" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescFullscreen" Grid.Row="8" VerticalAlignment="Center" />
+                        <Border Grid.Row="8" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="F11 / Alt + Enter" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescToggleHints" Grid.Row="9" VerticalAlignment="Center" />
+                        <Border Grid.Row="9" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + H" Style="{StaticResource KeycapTextStyle}" /></Border>
+                    </Grid>
+                </Border>
             </StackPanel>
 
+            <!-- Category 2: Clipboard, AI Media & Tools -->
             <StackPanel Spacing="6">
-                <TextBlock x:Name="CatToolsText" FontWeight="SemiBold" FontSize="13" />
-                <Grid RowSpacing="4" ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="150" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Text="Shift + Enter" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescShiftEnter" Grid.Column="1" />
-                    <TextBlock Grid.Row="1" Text="Ctrl + Click" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescCtrlClick" Grid.Row="1" Grid.Column="1" />
-                    <TextBlock Grid.Row="2" Text="Ctrl + Shift + P" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescPalette" Grid.Row="2" Grid.Column="1" />
-                    <TextBlock Grid.Row="3" Text="Ctrl + Shift + F" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescSearch" Grid.Row="3" Grid.Column="1" />
-                    <TextBlock Grid.Row="4" Text="Ctrl + Shift + L" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescClear" Grid.Row="4" Grid.Column="1" />
-                    <TextBlock Grid.Row="5" Text="Ctrl + Shift + C / V" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescCopyPaste" Grid.Row="5" Grid.Column="1" />
-                    <TextBlock Grid.Row="6" Text="Ctrl + (+ / - / 0)" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescZoom" Grid.Row="6" Grid.Column="1" />
-                    <TextBlock Grid.Row="7" Text="Ctrl + Shift + N" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescUnino" Grid.Row="7" Grid.Column="1" />
-                    <TextBlock Grid.Row="8" Text="Ctrl + ," FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescSettings" Grid.Row="8" Grid.Column="1" />
-                    <TextBlock Grid.Row="9" Text="Ctrl + Shift + ?" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescShortcuts" Grid.Row="9" Grid.Column="1" />
-                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,0,0,0">
+                    <FontIcon Glyph="&#xE721;" FontSize="13" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock x:Name="CatToolsText" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                </StackPanel>
+                <Border CornerRadius="10" Padding="14,10"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1">
+                    <Grid RowSpacing="8" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="DescPalette" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + P" Style="{StaticResource KeycapTextStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" /></Border>
+
+                        <TextBlock x:Name="DescSnipPaste" Grid.Row="1" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + V / Drop" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescShiftEnter" Grid.Row="2" VerticalAlignment="Center" />
+                        <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Shift + Enter" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescCtrlClick" Grid.Row="3" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Click" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescSearch" Grid.Row="4" VerticalAlignment="Center" />
+                        <Border Grid.Row="4" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + F" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescClear" Grid.Row="5" VerticalAlignment="Center" />
+                        <Border Grid.Row="5" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + L" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescCopyPaste" Grid.Row="6" VerticalAlignment="Center" />
+                        <Border Grid.Row="6" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + C / V" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescZoom" Grid.Row="7" VerticalAlignment="Center" />
+                        <Border Grid.Row="7" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + (+ / - / 0)" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescUnino" Grid.Row="8" VerticalAlignment="Center" />
+                        <Border Grid.Row="8" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + N" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescSettings" Grid.Row="9" VerticalAlignment="Center" />
+                        <Border Grid.Row="9" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + ," Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescShortcuts" Grid.Row="10" VerticalAlignment="Center" />
+                        <Border Grid.Row="10" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + Shift + ?" Style="{StaticResource KeycapTextStyle}" /></Border>
+                    </Grid>
+                </Border>
             </StackPanel>
 
+            <!-- Category 3: UniNo Editor -->
             <StackPanel Spacing="6">
-                <TextBlock x:Name="CatUninoText" FontWeight="SemiBold" FontSize="13" />
-                <Grid RowSpacing="4" ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="150" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Text="Ctrl + O / Ctrl + S" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescUninoSave" Grid.Column="1" />
-                    <TextBlock Grid.Row="1" Text="Ctrl + X / Ctrl + G" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescUninoExit" Grid.Row="1" Grid.Column="1" />
-                    <TextBlock Grid.Row="2" Text="Ctrl + K / Ctrl + U" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescUninoCut" Grid.Row="2" Grid.Column="1" />
-                    <TextBlock Grid.Row="3" Text="Ctrl + W / Alt + U/E" FontFamily="Consolas" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DescUninoSearch" Grid.Row="3" Grid.Column="1" />
-                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,0,0,0">
+                    <FontIcon Glyph="&#xE70F;" FontSize="13" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock x:Name="CatUninoText" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                </StackPanel>
+                <Border CornerRadius="10" Padding="14,10"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1">
+                    <Grid RowSpacing="8" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="DescUninoSave" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + O / Ctrl + S" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescUninoExit" Grid.Row="1" VerticalAlignment="Center" />
+                        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + X / Ctrl + G" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescUninoCut" Grid.Row="2" VerticalAlignment="Center" />
+                        <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + K / Ctrl + U" Style="{StaticResource KeycapTextStyle}" /></Border>
+
+                        <TextBlock x:Name="DescUninoSearch" Grid.Row="3" VerticalAlignment="Center" />
+                        <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource KeycapBorderStyle}"><TextBlock Text="Ctrl + W / Alt + U/E" Style="{StaticResource KeycapTextStyle}" /></Border>
+                    </Grid>
+                </Border>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

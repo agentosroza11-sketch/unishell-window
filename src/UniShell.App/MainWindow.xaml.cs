@@ -235,6 +235,29 @@ public sealed partial class MainWindow : Window
         _ = OpenCommandPaletteAsync();
     }
 
+    private void HintNewTabBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_profiles.Count > 0)
+        {
+            OpenNewTab(_profiles[0]);
+        }
+    }
+
+    private void HintGridBtn_Click(object sender, RoutedEventArgs e)
+    {
+        GridLayoutFlyout.ShowAt(GridLayoutButton);
+    }
+
+    private void HintSearchBtn_Click(object sender, RoutedEventArgs e)
+    {
+        ActiveTerminal?.OpenSearch();
+    }
+
+    private void HintUninoBtn_Click(object sender, RoutedEventArgs e)
+    {
+        LaunchUninoInActivePane();
+    }
+
     private void LanguageToggleButton_Click(object sender, RoutedEventArgs e)
     {
         AppLanguage next = _renderOptions.Language == AppLanguage.Khmer

@@ -10,24 +10,33 @@
     <ContentDialog.Resources>
         <x:Double x:Key="ContentDialogMaxWidth">580</x:Double>
         <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
+        <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
     </ContentDialog.Resources>
 
     <ContentDialog.Title>
-        <Grid HorizontalAlignment="Stretch" MinWidth="460">
+        <Grid HorizontalAlignment="Stretch" MinWidth="480" Margin="0,0,0,4">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <Border Width="28" Height="28" CornerRadius="8"
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                    Margin="0,0,10,0" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE721;" FontSize="14"
+                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            </Border>
             <TextBlock x:Name="DialogTitleText"
+                       Grid.Column="1"
                        Text="Command Palette"
-                       FontSize="18"
-                       FontWeight="SemiBold"
+                       Style="{ThemeResource SubtitleTextBlockStyle}"
                        VerticalAlignment="Center" />
             <Button x:Name="ModalCloseButton"
-                    Grid.Column="1"
+                    Grid.Column="2"
                     Click="ModalCloseButton_Click"
-                    CornerRadius="8"
-                    Padding="8,6"
+                    Width="32" Height="32"
+                    CornerRadius="16"
+                    Padding="0"
                     Background="Transparent"
                     BorderThickness="0">
                 <FontIcon Glyph="&#xE8BB;" FontSize="12" />
@@ -35,35 +44,48 @@
         </Grid>
     </ContentDialog.Title>
 
-    <StackPanel Spacing="10" Width="480">
+    <StackPanel Spacing="10" Width="496">
         <TextBox x:Name="FilterBox"
+                 CornerRadius="8"
                  PlaceholderText="វាយឈ្មោះពាក្យបញ្ជា ឬ Theme... / Type a command or theme..."
                  TextChanged="FilterBox_TextChanged"
                  KeyDown="FilterBox_KeyDown" />
 
-        <ListView x:Name="CommandList"
-                  Height="310"
-                  SelectionMode="Single"
-                  IsItemClickEnabled="True"
-                  ItemClick="CommandList_ItemClick">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <Grid Padding="4,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding Shortcut}"
-                                   FontFamily="Consolas"
-                                   FontSize="11"
-                                   Opacity="0.7"
-                                   VerticalAlignment="Center"
-                                   Margin="12,0,0,0" />
-                    </Grid>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+        <Border CornerRadius="10"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                Padding="4">
+            <ListView x:Name="CommandList"
+                      Height="316"
+                      SelectionMode="Single"
+                      IsItemClickEnabled="True"
+                      ItemClick="CommandList_ItemClick">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Padding="6,7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                            <Border Grid.Column="1"
+                                    CornerRadius="5"
+                                    Padding="7,2"
+                                    Margin="12,0,0,0"
+                                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Shortcut}"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
     </StackPanel>
 </ContentDialog>

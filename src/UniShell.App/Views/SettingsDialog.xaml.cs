@@ -55,6 +55,7 @@ public sealed partial class SettingsDialog : ContentDialog
         PopulateOhMyPoshList(string.Empty);
 
         ApplyLocalizedStrings(options.Language, options.AppTheme);
+        SidebarNav.SelectedItem = NavAppearanceItem;
 
         _isInitializing = false;
         UpdateThemePreview();
@@ -257,14 +258,14 @@ public sealed partial class SettingsDialog : ContentDialog
         }
     }
 
-    private void SidebarNav_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void SidebarNav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (AppearanceSection is null)
         {
             return;
         }
 
-        string tag = (SidebarNav.SelectedItem as ListViewItem)?.Tag as string ?? "appearance";
+        string tag = (args.SelectedItem as NavigationViewItem)?.Tag as string ?? "appearance";
         AppearanceSection.Visibility = tag == "appearance" ? Visibility.Visible : Visibility.Collapsed;
         FontsSection.Visibility = tag == "fonts" ? Visibility.Visible : Visibility.Collapsed;
         OhMyPoshSection.Visibility = tag == "ohmyposh" ? Visibility.Visible : Visibility.Collapsed;

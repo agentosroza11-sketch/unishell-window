@@ -30,9 +30,10 @@ public sealed partial class ShortcutsDialog : ContentDialog
         DescFullscreen.Text = AppStrings.T("បង្ហាញ / ចាកចេញពីពេញអេក្រង់", "Toggle fullscreen terminal");
         DescToggleHints.Text = AppStrings.T("បង្ហាញ / លាក់របារជំនួយផ្លូវកាត់ខាងក្រោម", "Show / hide bottom shortcut hints bar");
 
+        DescPalette.Text = AppStrings.T("បើក Command Palette (ស្វែងរកពាក្យបញ្ជា/Theme)", "Open Command Palette (actions & themes)");
+        DescSnipPaste.Text = AppStrings.T("បិទភ្ជាប់ ឬអូសទម្លាក់រូបភាព/វីដេអូ Snipping Tool សម្រាប់ AI", "Paste or drag-drop Snipping Tool image/video for AI");
         DescShiftEnter.Text = AppStrings.T("ចុះបន្ទាត់ថ្មីដោយមិនដំណើរការពាក្យបញ្ជា", "Insert new line without executing command");
         DescCtrlClick.Text = AppStrings.T("បើកតំណឯកសារ (PDF, PNG...) ឬ URL ដោយកម្មវិធីដើម Windows", "Open file link (PDF, PNG...) or URL with default Windows app");
-        DescPalette.Text = AppStrings.T("បើក Command Palette (ស្វែងរកពាក្យបញ្ជា/Theme)", "Open Command Palette (actions & themes)");
         DescSearch.Text = AppStrings.T("ស្វែងរកអត្ថបទខ្មែរ/អង់គ្លេសក្នុង Terminal", "Search Khmer/English in scrollback");
         DescClear.Text = AppStrings.T("សម្អាតអេក្រង់ និងប្រវត្តិ Terminal", "Clear screen & scrollback buffer");
         DescCopyPaste.Text = AppStrings.T("ចម្លង / បិទភ្ជាប់អត្ថបទ UTF-8 និងខ្មែរ", "Copy selection / Paste UTF-8 & Khmer");

@@ -12,7 +12,7 @@
   <Identity
     Name="agentech.UniShell"
     Publisher="CN=agentech"
-    Version="1.2.0.0"
+    Version="__VERSION__"
     ProcessorArchitecture="__ARCH__" />
 
   <Properties>

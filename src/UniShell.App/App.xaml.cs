@@ -39,18 +39,32 @@ public partial class App : Application
                  || string.Equals(args[i], "-d", StringComparison.OrdinalIgnoreCase))
                 && i + 1 < args.Length)
             {
-                string candidate = args[i + 1].Trim().Trim('"');
-                if (Directory.Exists(candidate))
+                string? candidate = NormalizeDirectoryArg(args[i + 1]);
+                if (candidate is not null)
                 {
                     return candidate;
                 }
             }
-            else if (!args[i].StartsWith('-') && Directory.Exists(args[i].Trim().Trim('"')))
+            else if (!args[i].StartsWith('-'))
             {
-                return args[i].Trim().Trim('"');
+                string? candidate = NormalizeDirectoryArg(args[i]);
+                if (candidate is not null)
+                {
+                    return candidate;
+                }
             }
         }
 
         return null;
+    }
+
+    private static string? NormalizeDirectoryArg(string raw)
+    {
+        string candidate = raw.Trim().Trim('"');
+        if (candidate.Length == 2 && char.IsLetter(candidate[0]) && candidate[1] == ':')
+        {
+            candidate += "\\";
+        }
+        return Directory.Exists(candidate) ? candidate : null;
     }
 }

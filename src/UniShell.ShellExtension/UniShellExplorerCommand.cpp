@@ -7,7 +7,9 @@
 
 #include <windows.h>
 #include <shobjidl.h>
+#include <shlguid.h>
 #include <shlwapi.h>
+#include <ocidl.h>
 #include <atomic>
 #include <new>
 #include <string>
@@ -49,7 +51,7 @@ static HRESULT AllocCoTaskString(const std::wstring& src, PWSTR* outStr)
     return S_OK;
 }
 
-class UniShellExplorerCommand final : public IExplorerCommand
+class UniShellExplorerCommand final : public IExplorerCommand, public IObjectWithSite
 {
 public:
     UniShellExplorerCommand()
@@ -59,6 +61,11 @@ public:
 
     ~UniShellExplorerCommand()
     {
+        if (_site)
+        {
+            _site->Release();
+            _site = nullptr;
+        }
         g_dllRefCount.fetch_sub(1);
     }
 
@@ -72,6 +79,12 @@ public:
         if (IsEqualIID(riid, IID_IUnknown) || IsEqualIID(riid, IID_IExplorerCommand))
         {
             *ppv = static_cast<IExplorerCommand*>(this);
+            AddRef();
+            return S_OK;
+        }
+        if (IsEqualIID(riid, IID_IObjectWithSite))
+        {
+            *ppv = static_cast<IObjectWithSite*>(this);
             AddRef();
             return S_OK;
         }
@@ -94,6 +107,36 @@ public:
         return static_cast<ULONG>(count);
     }
 
+    // IObjectWithSite
+    IFACEMETHODIMP SetSite(IUnknown* pUnkSite) override
+    {
+        if (_site)
+        {
+            _site->Release();
+            _site = nullptr;
+        }
+        if (pUnkSite)
+        {
+            _site = pUnkSite;
+            _site->AddRef();
+        }
+        return S_OK;
+    }
+
+    IFACEMETHODIMP GetSite(REFIID riid, void** ppvSite) override
+    {
+        if (!ppvSite)
+        {
+            return E_POINTER;
+        }
+        *ppvSite = nullptr;
+        if (!_site)
+        {
+            return E_FAIL;
+        }
+        return _site->QueryInterface(riid, ppvSite);
+    }
+
     // IExplorerCommand
     IFACEMETHODIMP GetTitle(IShellItemArray* /*psiItemArray*/, LPWSTR* ppszName) override
     {
@@ -102,7 +145,11 @@ public:
 
     IFACEMETHODIMP GetIcon(IShellItemArray* /*psiItemArray*/, LPWSTR* ppszIcon) override
     {
-        std::wstring iconPath = GetModuleDirectory() + L"\\Assets\\UniShell.ico,0";
+        std::wstring dir = GetModuleDirectory();
+        std::wstring icoFile = dir + L"\\Assets\\UniShell.ico";
+        std::wstring iconPath = (GetFileAttributesW(icoFile.c_str()) != INVALID_FILE_ATTRIBUTES)
+            ? (icoFile + L",0")
+            : (dir + L"\\UniShell.App.exe,0");
         return AllocCoTaskString(iconPath, ppszIcon);
     }
 
@@ -133,32 +180,20 @@ public:
 
     IFACEMETHODIMP Invoke(IShellItemArray* psiItemArray, IBindCtx* /*pbc*/) override
     {
-        std::wstring targetDir;
-        if (psiItemArray)
-        {
-            DWORD count = 0;
-            if (SUCCEEDED(psiItemArray->GetCount(&count)) && count > 0)
-            {
-                IShellItem* item = nullptr;
-                if (SUCCEEDED(psiItemArray->GetItemAt(0, &item)) && item)
-                {
-                    PWSTR path = nullptr;
-                    if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path)
-                    {
-                        targetDir = path;
-                        CoTaskMemFree(path);
-                    }
-                    item->Release();
-                }
-            }
-        }
+        std::wstring targetDir = ResolveTargetDirectory(psiItemArray);
 
         std::wstring dir = GetModuleDirectory();
         std::wstring exePath = dir + L"\\UniShell.App.exe";
         std::wstring cmdLine = L"\"" + exePath + L"\"";
         if (!targetDir.empty())
         {
-            cmdLine += L" --cwd \"" + targetDir + L"\"";
+            std::wstring quotedDir = targetDir;
+            // Escape trailing backslash so CommandLineToArgvW does not treat \" as a literal quote (e.g. "C:\")
+            if (!quotedDir.empty() && quotedDir.back() == L'\\')
+            {
+                quotedDir += L'\\';
+            }
+            cmdLine += L" --cwd \"" + quotedDir + L"\"";
         }
 
         STARTUPINFOW si{};
@@ -207,7 +242,76 @@ public:
     }
 
 private:
+    std::wstring ResolveTargetDirectory(IShellItemArray* psiItemArray) const
+    {
+        if (psiItemArray)
+        {
+            DWORD count = 0;
+            if (SUCCEEDED(psiItemArray->GetCount(&count)) && count > 0)
+            {
+                IShellItem* item = nullptr;
+                if (SUCCEEDED(psiItemArray->GetItemAt(0, &item)) && item)
+                {
+                    PWSTR path = nullptr;
+                    if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path)
+                    {
+                        std::wstring result(path);
+                        CoTaskMemFree(path);
+                        item->Release();
+                        return result;
+                    }
+                    item->Release();
+                }
+            }
+        }
+
+        // Fallback via IObjectWithSite for Directory\Background or Desktop when psiItemArray is empty
+        if (_site)
+        {
+            IServiceProvider* sp = nullptr;
+            if (SUCCEEDED(_site->QueryInterface(IID_IServiceProvider, reinterpret_cast<void**>(&sp))) && sp)
+            {
+                IShellBrowser* browser = nullptr;
+                if (SUCCEEDED(sp->QueryService(SID_STopLevelBrowser, IID_IShellBrowser, reinterpret_cast<void**>(&browser))) && browser)
+                {
+                    IShellView* view = nullptr;
+                    if (SUCCEEDED(browser->QueryActiveShellView(&view)) && view)
+                    {
+                        IFolderView* folderView = nullptr;
+                        if (SUCCEEDED(view->QueryInterface(IID_IFolderView, reinterpret_cast<void**>(&folderView))) && folderView)
+                        {
+                            IShellItem* folderItem = nullptr;
+                            if (SUCCEEDED(folderView->GetFolder(IID_IShellItem, reinterpret_cast<void**>(&folderItem))) && folderItem)
+                            {
+                                PWSTR path = nullptr;
+                                if (SUCCEEDED(folderItem->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path)
+                                {
+                                    std::wstring result(path);
+                                    CoTaskMemFree(path);
+                                    folderItem->Release();
+                                    folderView->Release();
+                                    view->Release();
+                                    browser->Release();
+                                    sp->Release();
+                                    return result;
+                                }
+                                folderItem->Release();
+                            }
+                            folderView->Release();
+                        }
+                        view->Release();
+                    }
+                    browser->Release();
+                }
+                sp->Release();
+            }
+        }
+
+        return L"";
+    }
+
     std::atomic<long> _refCount{ 1 };
+    IUnknown* _site{ nullptr };
 };
 
 class UniShellClassFactory final : public IClassFactory
