@@ -447,7 +447,7 @@
                     <Border Style="{StaticResource UniShellSettingsCardStyle}">
                         <StackPanel Spacing="6">
                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                <Image Source="Assets/UniShell.png" Width="28" Height="28" />
+                                <Image Source="ms-appx:///Assets/UniShell.png" Width="28" Height="28" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock x:Name="AboutSubtitleText" FontSize="11.5" FontWeight="SemiBold" />
                                     <TextBlock Text="Windows 11 Fluent Design • WinUI 3 • ConPTY" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

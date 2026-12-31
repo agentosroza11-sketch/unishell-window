@@ -68,7 +68,16 @@ public sealed partial class TerminalView : UserControl, IDisposable
 
         _buffer.BufferChanged += OnBufferChanged;
         _buffer.TitleChanged += title =>
-            DispatcherQueue.TryEnqueue(() => TitleChanged?.Invoke(title));
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_disposed)
+                {
+                    TitleChanged?.Invoke(title);
+                }
+            });
+
+        RootGrid.Background = new SolidColorBrush(_renderOptions.Theme.Background);
+        TerminalCanvas.ClearColor = _renderOptions.Theme.Background;
 
         _blinkTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(530) };
         _blinkTimer.Tick += (_, _) =>
@@ -145,6 +154,11 @@ public sealed partial class TerminalView : UserControl, IDisposable
     {
         RootGrid.Background = new SolidColorBrush(_renderOptions.Theme.Background);
         TerminalCanvas.ClearColor = _renderOptions.Theme.Background;
+        if (TerminalCanvas.ReadyToDraw)
+        {
+            _renderer.EnsureMetrics(TerminalCanvas);
+        }
+
         UpdateTerminalGridSize();
         TerminalCanvas.Invalidate();
     }
@@ -356,7 +370,13 @@ public sealed partial class TerminalView : UserControl, IDisposable
             _session = ConPtySession.Start(_profile, (short)_buffer.Columns, (short)_buffer.Rows, _workingDirectory);
             _session.OutputReceived += OnPtyOutput;
             _session.ProcessExited += exitCode =>
-                DispatcherQueue.TryEnqueue(() => ProcessExited?.Invoke(exitCode));
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (!_disposed)
+                    {
+                        ProcessExited?.Invoke(exitCode);
+                    }
+                });
         }
         catch (Exception ex)
         {

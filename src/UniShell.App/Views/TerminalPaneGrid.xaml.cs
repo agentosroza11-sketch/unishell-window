@@ -226,7 +226,8 @@ public sealed partial class TerminalPaneGrid : UserControl, IDisposable
             return;
         }
 
-        // Reflow remaining panes into a clean compact grid
+        // Reflow remaining panes into a clean compact grid (and exit zoom if active)
+        _isZoomed = false;
         int count = _panes.Count;
         int cols = Math.Min(GridColumns, count);
         int rows = (int)Math.Ceiling((double)count / cols);
@@ -248,6 +249,9 @@ public sealed partial class TerminalPaneGrid : UserControl, IDisposable
             p.Col = i % cols;
             Grid.SetRow(p.Container, p.Row);
             Grid.SetColumn(p.Container, p.Col);
+            Grid.SetRowSpan(p.Container, 1);
+            Grid.SetColumnSpan(p.Container, 1);
+            p.Container.Visibility = Visibility.Visible;
             p.HeaderBar.Visibility = showHeaders ? Visibility.Visible : Visibility.Collapsed;
             p.Container.BorderThickness = showHeaders ? new Thickness(1.5) : new Thickness(0);
         }

@@ -19,7 +19,7 @@
     Builds only the win-arm64 installer + portable archive.
 
 .EXAMPLE
-    .\build.ps1 -Arch both -Version 1.2.0
+    .\build.ps1 -Arch both -Version 1.4.0
     Builds both x64 and arm64 installers with an explicit version string.
 #>
 [CmdletBinding()]
@@ -127,7 +127,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
     [xml]$projXml = Get-Content $appProj
     $Version = ($projXml.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1)
     if ([string]::IsNullOrWhiteSpace($Version)) {
-        $Version = "1.2.0"
+        $Version = "1.4.0"
     } else {
         $Version = $Version.Trim()
     }

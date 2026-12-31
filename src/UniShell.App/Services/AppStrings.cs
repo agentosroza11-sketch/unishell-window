@@ -111,7 +111,7 @@ public static class AppStrings
     public static string UninoShortcutsHeader => T("ផ្លូវកាត់ក្នុង UniNo", "UniNo Shortcuts");
 
     public static string SectionAboutTitle => T("អំពី UniShell", "About UniShell");
-    public static string AboutSubtitle => T("UniShell 1.3 — PowerShell Terminal បង្កើតដោយ C# + WinUI 3", "UniShell 1.3 — C# + WinUI 3 PowerShell Terminal");
+    public static string AboutSubtitle => T("UniShell 1.4 — PowerShell Terminal បង្កើតដោយ C# + WinUI 3", "UniShell 1.4 — C# + WinUI 3 PowerShell Terminal");
     public static string AboutDesc => T(
         "បង្កើតឡើងដោយប្រើ Windows ConPTY, Win2D / DirectWrite OpenType សម្រាប់អក្សរខ្មែរ (U+1780–U+17FF), ក្រឡា Terminal ច្រើនក្នុងផ្ទាំងតែមួយ, ពណ៌ Theme ចំនួន ១៤, កម្មវិធីប្តូរ Oh My Posh និងកម្មវិធីកែអត្ថបទ UniNo។",
         "Built with Windows ConPTY, Win2D / DirectWrite OpenType shaping for Khmer Unicode (U+1780–U+17FF), multi-terminal Rows × Cols grid tabs, 14 built-in color themes, Oh My Posh theme switcher, and the UniNo Khmer text editor.");

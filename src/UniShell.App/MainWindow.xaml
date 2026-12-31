@@ -66,8 +66,8 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Orientation="Horizontal" Spacing="4" Padding="4,0,8,0" VerticalAlignment="Center">
-                        <DropDownButton x:Name="ProfileMenuButton" CornerRadius="8" Padding="6,4">
-                            <FontIcon Glyph="&#xE70D;" FontSize="12" />
+                        <DropDownButton x:Name="ProfileMenuButton" CornerRadius="8" Padding="8,4">
+                            <FontIcon Glyph="&#xE756;" FontSize="14" />
                             <DropDownButton.Flyout>
                                 <MenuFlyout x:Name="ProfileFlyout" />
                             </DropDownButton.Flyout>

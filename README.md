@@ -1,4 +1,4 @@
-# UniShell 1.2
+# UniShell 1.4
 
 **PowerShell Unicode & Khmer Terminal — C# + WinUI 3 + ConPTY + DirectWrite/Win2D**  
 *កម្មវិធី PowerShell Terminal ជំនាន់ថ្មី ដែលគាំទ្រយូនីកូដ UTF-8 និងអក្សរខ្មែរពេញលេញ*
@@ -104,8 +104,8 @@ Requires Inno Setup (`ISCC.exe`), Windows SDK (`makeappx.exe`, `signtool.exe`), 
 .\build.ps1 -Arch arm64
 ```
 Outputs are created in `dist/`:
-- `UniShell-Setup-1.2.0-win-x64.exe` & `UniShell-Setup-1.2.0-win-arm64.exe`
-- `UniShell-Portable-1.2.0-win-x64.zip` & `UniShell-Portable-1.2.0-win-arm64.zip`
+- `UniShell-Setup-1.4.0-win-x64.exe` & `UniShell-Setup-1.4.0-win-arm64.exe`
+- `UniShell-Portable-1.4.0-win-x64.zip` & `UniShell-Portable-1.4.0-win-arm64.zip`
 
 ---
 

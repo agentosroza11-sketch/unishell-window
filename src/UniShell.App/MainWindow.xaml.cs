@@ -387,7 +387,7 @@ public sealed partial class MainWindow : Window
 
     private async void WindowRootGrid_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (_isDialogOpen || GridLayoutFlyout.IsOpen || ActiveTerminal is { IsSearchOpen: true })
+        if (_isDialogOpen || GridLayoutFlyout.IsOpen || ProfileFlyout.IsOpen || ActiveTerminal is { IsSearchOpen: true })
         {
             return;
         }
@@ -465,6 +465,7 @@ public sealed partial class MainWindow : Window
         if (!shift && (e.Key == VirtualKey.Number0 || e.Key == VirtualKey.NumberPad0))
         {
             _renderOptions.FontSize = 11f;
+            AppSettingsStore.Save(_renderOptions);
             RefreshAllTabsStyle();
             return true;
         }
@@ -546,6 +547,7 @@ public sealed partial class MainWindow : Window
     private void AdjustFontSize(float delta)
     {
         _renderOptions.FontSize = Math.Clamp(_renderOptions.FontSize + delta, 10f, 32f);
+        AppSettingsStore.Save(_renderOptions);
         RefreshAllTabsStyle();
     }
 
@@ -584,7 +586,7 @@ public sealed partial class MainWindow : Window
 
     private void WindowRootGrid_CharacterReceived(UIElement sender, CharacterReceivedRoutedEventArgs args)
     {
-        if (_isDialogOpen || GridLayoutFlyout.IsOpen)
+        if (_isDialogOpen || GridLayoutFlyout.IsOpen || ProfileFlyout.IsOpen)
         {
             return;
         }
@@ -760,6 +762,8 @@ public sealed partial class MainWindow : Window
     {
         if (ActivePaneGrid is { } grid)
         {
+            GridRowsBox.Value = grid.GridRows;
+            GridColsBox.Value = grid.GridColumns;
             DispatcherQueue.TryEnqueue(grid.FocusActivePane);
         }
     }
@@ -849,6 +853,10 @@ public sealed partial class MainWindow : Window
                 ApplyUiFont(_renderOptions.UiFontFamily);
                 AppSettingsStore.Save(_renderOptions);
                 RefreshAllTabsStyle();
+            }
+            else
+            {
+                AppStrings.Current = _renderOptions.Language;
             }
 
             if (!string.IsNullOrWhiteSpace(dialog.PendingOhMyPoshReloadCommand)

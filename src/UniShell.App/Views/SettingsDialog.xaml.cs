@@ -14,6 +14,7 @@ public sealed partial class SettingsDialog : ContentDialog
 {
     private readonly TerminalRenderOptions _options;
     private readonly bool _isInitializing = true;
+    private bool _isUpdatingLocale;
     private readonly IReadOnlyList<OhMyPoshThemeInfo> _allOhMyPoshThemes;
     private readonly string _profilePath;
     private string? _initialOhMyPoshFile;
@@ -70,75 +71,83 @@ public sealed partial class SettingsDialog : ContentDialog
 
     private void ApplyLocalizedStrings(AppLanguage language, AppThemeMode currentThemeMode)
     {
-        AppStrings.Current = language;
-
-        DialogTitleText.Text = AppStrings.SettingsTitle;
-        PrimaryButtonText = AppStrings.Apply;
-        CloseButtonText = AppStrings.Cancel;
-        AutomationProperties.SetName(ModalCloseButton, AppStrings.Close);
-        AutomationProperties.SetName(SidebarNav, AppStrings.SettingsTitle);
-
-        NavAppearanceText.Text = AppStrings.NavAppearance;
-        NavFontsText.Text = AppStrings.NavFonts;
-        NavOhMyPoshText.Text = AppStrings.NavOhMyPosh;
-        NavUninoText.Text = AppStrings.NavUnino;
-        NavAboutText.Text = AppStrings.NavAbout;
-        SidebarLanguageText.Text = AppStrings.T("ភាសា៖ ខ្មែរ", "Lang: English");
-
-        SectionAppearanceHeader.Text = AppStrings.SectionAppearanceTitle;
-        LanguageRowTitle.Text = AppStrings.LanguageHeader;
-        LanguageRowSubtitle.Text = AppStrings.LanguageSubtitle;
-        AppThemeRowTitle.Text = AppStrings.AppThemeHeader;
-        AppThemeRowSubtitle.Text = AppStrings.AppThemeSubtitle;
-        TerminalThemeRowTitle.Text = AppStrings.TerminalThemeHeader;
-        TerminalThemeRowSubtitle.Text = AppStrings.TerminalThemeSubtitle;
-        CursorStyleRowTitle.Text = AppStrings.CursorStyleHeader;
-        CursorStyleRowSubtitle.Text = AppStrings.CursorStyleSubtitle;
-
-        ClipboardMediaTitleText.Text = AppStrings.ClipboardMediaTitle;
-        ClipboardMediaDescText.Text = AppStrings.ClipboardMediaDesc;
-        ClipboardMediaPathText.Text = ClipboardMediaService.ClipsDirectory;
-        OpenClipsFolderText.Text = AppStrings.ClipboardMediaOpenFolder;
-        ClearClipsText.Text = AppStrings.ClipboardMediaClear;
-        RefreshClipsCount();
-
-        int themeIdx = currentThemeMode switch
+        _isUpdatingLocale = true;
+        try
         {
-            AppThemeMode.Dark => 1,
-            AppThemeMode.Light => 2,
-            _ => 0
-        };
-        AppThemeCombo.ItemsSource = new[] { AppStrings.ThemeSystem, AppStrings.ThemeDark, AppStrings.ThemeLight };
-        AppThemeCombo.SelectedIndex = themeIdx;
+            AppStrings.Current = language;
 
-        SectionFontsHeader.Text = AppStrings.SectionFontsTitle;
-        UiFontRowTitle.Text = AppStrings.UiFontHeader;
-        UiFontRowSubtitle.Text = AppStrings.UiFontSubtitle;
-        PrimaryFontRowTitle.Text = AppStrings.PrimaryFontHeader;
-        PrimaryFontRowSubtitle.Text = AppStrings.PrimaryFontSubtitle;
-        KhmerFontRowTitle.Text = AppStrings.KhmerFontHeader;
-        KhmerFontRowSubtitle.Text = AppStrings.KhmerFontSubtitle;
-        FontSizeBox.Header = AppStrings.FontSizeHeader;
-        LineHeightBox.Header = AppStrings.LineHeightHeader;
-        KhmerPreviewHeaderText.Text = AppStrings.KhmerPreviewHeader;
+            DialogTitleText.Text = AppStrings.SettingsTitle;
+            PrimaryButtonText = AppStrings.Apply;
+            CloseButtonText = AppStrings.Cancel;
+            AutomationProperties.SetName(ModalCloseButton, AppStrings.Close);
+            AutomationProperties.SetName(SidebarNav, AppStrings.SettingsTitle);
 
-        SectionOmpHeader.Text = AppStrings.SectionOmpTitle;
-        OhMyPoshProfilePathText.Text = $"Profile: {_profilePath} ({_allOhMyPoshThemes.Count} themes)";
-        OhMyPoshSearchBox.PlaceholderText = AppStrings.OmpSearchPlaceholder;
-        ApplyOhMyPoshButton.Content = AppStrings.OmpSaveButton;
+            NavAppearanceText.Text = AppStrings.NavAppearance;
+            NavFontsText.Text = AppStrings.NavFonts;
+            NavOhMyPoshText.Text = AppStrings.NavOhMyPosh;
+            NavUninoText.Text = AppStrings.NavUnino;
+            NavAboutText.Text = AppStrings.NavAbout;
+            SidebarLanguageText.Text = AppStrings.T("ភាសា៖ ខ្មែរ", "Lang: English");
 
-        SectionUninoHeader.Text = AppStrings.SectionUninoTitle;
-        SectionUninoDescText.Text = AppStrings.SectionUninoDesc;
-        UninoHowToLaunchHeader.Text = AppStrings.UninoHowToLaunch;
-        UninoLaunchLine1Text.Text = AppStrings.UninoLaunchLine1;
-        UninoLaunchLine2Text.Text = AppStrings.UninoLaunchLine2;
-        UninoShortcutsHeaderText.Text = AppStrings.UninoShortcutsHeader;
+            SectionAppearanceHeader.Text = AppStrings.SectionAppearanceTitle;
+            LanguageRowTitle.Text = AppStrings.LanguageHeader;
+            LanguageRowSubtitle.Text = AppStrings.LanguageSubtitle;
+            AppThemeRowTitle.Text = AppStrings.AppThemeHeader;
+            AppThemeRowSubtitle.Text = AppStrings.AppThemeSubtitle;
+            TerminalThemeRowTitle.Text = AppStrings.TerminalThemeHeader;
+            TerminalThemeRowSubtitle.Text = AppStrings.TerminalThemeSubtitle;
+            CursorStyleRowTitle.Text = AppStrings.CursorStyleHeader;
+            CursorStyleRowSubtitle.Text = AppStrings.CursorStyleSubtitle;
 
-        SectionAboutHeader.Text = AppStrings.SectionAboutTitle;
-        AboutSubtitleText.Text = AppStrings.AboutSubtitle;
-        AboutDescText.Text = AppStrings.AboutDesc;
-        CopyrightLine1Text.Text = AppStrings.CopyrightLine1;
-        CopyrightLine2Text.Text = AppStrings.CopyrightLine2;
+            ClipboardMediaTitleText.Text = AppStrings.ClipboardMediaTitle;
+            ClipboardMediaDescText.Text = AppStrings.ClipboardMediaDesc;
+            ClipboardMediaPathText.Text = ClipboardMediaService.ClipsDirectory;
+            OpenClipsFolderText.Text = AppStrings.ClipboardMediaOpenFolder;
+            ClearClipsText.Text = AppStrings.ClipboardMediaClear;
+            RefreshClipsCount();
+
+            int themeIdx = currentThemeMode switch
+            {
+                AppThemeMode.Dark => 1,
+                AppThemeMode.Light => 2,
+                _ => 0
+            };
+            AppThemeCombo.ItemsSource = new[] { AppStrings.ThemeSystem, AppStrings.ThemeDark, AppStrings.ThemeLight };
+            AppThemeCombo.SelectedIndex = themeIdx;
+
+            SectionFontsHeader.Text = AppStrings.SectionFontsTitle;
+            UiFontRowTitle.Text = AppStrings.UiFontHeader;
+            UiFontRowSubtitle.Text = AppStrings.UiFontSubtitle;
+            PrimaryFontRowTitle.Text = AppStrings.PrimaryFontHeader;
+            PrimaryFontRowSubtitle.Text = AppStrings.PrimaryFontSubtitle;
+            KhmerFontRowTitle.Text = AppStrings.KhmerFontHeader;
+            KhmerFontRowSubtitle.Text = AppStrings.KhmerFontSubtitle;
+            FontSizeBox.Header = AppStrings.FontSizeHeader;
+            LineHeightBox.Header = AppStrings.LineHeightHeader;
+            KhmerPreviewHeaderText.Text = AppStrings.KhmerPreviewHeader;
+
+            SectionOmpHeader.Text = AppStrings.SectionOmpTitle;
+            OhMyPoshProfilePathText.Text = $"Profile: {_profilePath} ({_allOhMyPoshThemes.Count} themes)";
+            OhMyPoshSearchBox.PlaceholderText = AppStrings.OmpSearchPlaceholder;
+            ApplyOhMyPoshButton.Content = AppStrings.OmpSaveButton;
+
+            SectionUninoHeader.Text = AppStrings.SectionUninoTitle;
+            SectionUninoDescText.Text = AppStrings.SectionUninoDesc;
+            UninoHowToLaunchHeader.Text = AppStrings.UninoHowToLaunch;
+            UninoLaunchLine1Text.Text = AppStrings.UninoLaunchLine1;
+            UninoLaunchLine2Text.Text = AppStrings.UninoLaunchLine2;
+            UninoShortcutsHeaderText.Text = AppStrings.UninoShortcutsHeader;
+
+            SectionAboutHeader.Text = AppStrings.SectionAboutTitle;
+            AboutSubtitleText.Text = AppStrings.AboutSubtitle;
+            AboutDescText.Text = AppStrings.AboutDesc;
+            CopyrightLine1Text.Text = AppStrings.CopyrightLine1;
+            CopyrightLine2Text.Text = AppStrings.CopyrightLine2;
+        }
+        finally
+        {
+            _isUpdatingLocale = false;
+        }
     }
 
     private void ModalCloseButton_Click(object sender, RoutedEventArgs e)
@@ -194,7 +203,7 @@ public sealed partial class SettingsDialog : ContentDialog
 
     private void AppThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_isInitializing)
+        if (_isInitializing || _isUpdatingLocale)
         {
             return;
         }

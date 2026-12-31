@@ -72,7 +72,7 @@ public static class ClipboardMediaService
                 RandomAccessStreamReference bitmapRef = await content.GetBitmapAsync();
                 using IRandomAccessStreamWithContentType stream = await bitmapRef.OpenReadAsync();
                 BitmapDecoder decoder = await BitmapDecoder.CreateAsync(stream);
-                SoftwareBitmap softwareBitmap = await decoder.GetSoftwareBitmapAsync();
+                using SoftwareBitmap softwareBitmap = await decoder.GetSoftwareBitmapAsync();
 
                 Directory.CreateDirectory(ClipsDirectory);
                 string fileName = $"snip-{DateTime.Now:yyyyMMdd-HHmmss}.png";
