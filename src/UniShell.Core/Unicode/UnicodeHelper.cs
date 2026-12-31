@@ -129,6 +129,80 @@ public static class UnicodeHelper
         return 1;
     }
 
+    /// <summary>
+    /// Width of a rune when stored in the terminal screen grid. This follows the same
+    /// wcwidth model used by ConPTY/Vim: non-spacing marks (Mn/Me) and Coeng are
+    /// zero-width, while Khmer dependent vowels (Mc) and subscript consonants occupy
+    /// their own cells. This keeps cursor addressing and partial redraws aligned with CLI TUIs.
+    /// </summary>
+    public static byte GetTerminalCellWidth(Rune rune)
+    {
+        int v = rune.Value;
+
+        if (v == 0 || v == ZeroWidthSpace || v == ZeroWidthNonJoiner || v == ZeroWidthJoiner)
+        {
+            return 0;
+        }
+
+        if (v < 0x20 || (v >= 0x7F && v < 0xA0))
+        {
+            return 0;
+        }
+
+        UnicodeCategory cat = Rune.GetUnicodeCategory(rune);
+        if (cat is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark
+            || IsVariationSelector(rune) || v == KhmerCoeng)
+        {
+            return 0;
+        }
+
+        if (IsWideRune(v))
+        {
+            return 2;
+        }
+
+        return 1;
+    }
+
+    /// <summary>
+    /// Determines whether a rune should be attached to the previous terminal cell.
+    /// Spacing combining marks (Khmer dependent vowels) and subscript consonants are
+    /// deliberately NOT attached so their cell width matches CLI/TUI cursor columns.
+    /// </summary>
+    public static bool ShouldAttachToPreviousTerminalCell(string previousCluster, Rune nextRune)
+    {
+        if (string.IsNullOrEmpty(previousCluster))
+        {
+            return false;
+        }
+
+        int v = nextRune.Value;
+        if (v == ZeroWidthSpace || v == ZeroWidthNonJoiner || v == ZeroWidthJoiner)
+        {
+            return true;
+        }
+
+        if (v == KhmerCoeng)
+        {
+            return true;
+        }
+
+        UnicodeCategory cat = Rune.GetUnicodeCategory(nextRune);
+        if (cat is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark
+            || IsVariationSelector(nextRune))
+        {
+            return true;
+        }
+
+        if (Rune.DecodeLastFromUtf16(previousCluster.AsSpan(), out Rune lastRune, out _) == System.Buffers.OperationStatus.Done
+            && lastRune.Value == ZeroWidthJoiner)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     private static bool IsWideRune(int v)
     {
         return (v >= 0x1100 && v <= 0x115F)

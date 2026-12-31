@@ -430,10 +430,10 @@ internal static class Program
         string promptInput)
     {
         var sb = new StringBuilder(4096);
-        sb.Append("\x1b[?25l\x1b[H"); // Hide cursor & home
+        sb.Append("\x1b[?2026h\x1b[?25l\x1b[H"); // Synchronized output + hide cursor & home
 
-        // 1. Top Title Bar (uses terminal theme Inverse colors)
-        string titleLeft = "  UniNo 1.2 (Khmer Unicode)";
+        // 1. Top Title Bar (uses terminal theme Inverse colors, Khmer visual width safe)
+        string titleLeft = "  UniNo 1.3 (Khmer Unicode)";
         string titleCenter = string.IsNullOrWhiteSpace(doc.FilePath) ? "New Buffer" : Path.GetFileName(doc.FilePath);
         string titleRight = doc.IsModified ? "Modified  " : "UTF-8     ";
         string header = FormatHeader(titleLeft, titleCenter, titleRight, width);
@@ -446,6 +446,7 @@ internal static class Program
         else
         {
             int gutterWidth = Math.Max(4, doc.Lines.Count.ToString().Length + 2);
+            int maxLineWidth = Math.Max(1, width - gutterWidth);
             for (int r = 0; r < bodyRows; r++)
             {
                 int docRow = topRow + r;
@@ -454,7 +455,7 @@ internal static class Program
                     string num = (docRow + 1).ToString().PadLeft(gutterWidth - 1);
                     // Uses ANSI Bright Black (90) from active terminal theme for line numbers
                     sb.Append("\x1b[90m").Append(num).Append(" \x1b[0m");
-                    sb.Append(doc.Lines[docRow]);
+                    sb.Append(UninoDocument.ClipToVisualWidth(doc.Lines[docRow], maxLineWidth));
                 }
                 else
                 {
@@ -499,10 +500,10 @@ internal static class Program
           .Append(ShortcutPill("M-U", "Undo")).Append("  ")
           .Append(ShortcutPill("M-E", "Redo"));
 
-        // 5. Position Cursor
+        // 5. Position Cursor (Khmer visual width aware in prompts & editor)
         if (mode is Mode.PromptSave or Mode.PromptSearch)
         {
-            int promptCol = statusMessage.Length + promptInput.Length + 1;
+            int promptCol = UninoDocument.GetVisualWidth(statusMessage) + UninoDocument.GetVisualWidth(promptInput) + 1;
             sb.Append($"\x1b[{height - 2};{Math.Clamp(promptCol, 1, width)}H");
         }
         else if (mode == Mode.Edit)
@@ -513,7 +514,7 @@ internal static class Program
             sb.Append($"\x1b[{Math.Clamp(screenRow, 2, height - 3)};{Math.Clamp(screenCol, 1, width)}H");
         }
 
-        sb.Append("\x1b[?25h"); // Show cursor
+        sb.Append("\x1b[?25h\x1b[?2026l"); // Show cursor + end synchronized output
         vt.Write(sb.ToString());
     }
 
@@ -521,7 +522,7 @@ internal static class Program
     {
         string[] lines =
         [
-            "\x1b[1;36m  UniNo 1.2 — Khmer Unicode Terminal Editor (nano-compatible)\x1b[0m",
+            "\x1b[1;36m  UniNo 1.3 — Khmer Unicode Terminal Editor (nano-compatible)\x1b[0m",
             "",
             "  ^O / ^S     Save file (Write Out / Quick Save, UTF-8 without BOM)",
             "  ^X          Exit UniNo (prompts to save if modified)",
@@ -555,10 +556,13 @@ internal static class Program
 
     private static string FormatHeader(string left, string center, string right, int width)
     {
-        int remaining = Math.Max(0, width - left.Length - center.Length - right.Length);
+        int leftW = UninoDocument.GetVisualWidth(left);
+        int centerW = UninoDocument.GetVisualWidth(center);
+        int rightW = UninoDocument.GetVisualWidth(right);
+        int remaining = Math.Max(0, width - leftW - centerW - rightW);
         int leftPad = remaining / 2;
         int rightPad = remaining - leftPad;
         string combined = left + new string(' ', leftPad) + center + new string(' ', rightPad) + right;
-        return combined.Length > width ? combined[..width] : combined;
+        return UninoDocument.ClipToVisualWidth(combined, width);
     }
 }

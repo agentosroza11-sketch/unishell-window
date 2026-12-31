@@ -33,10 +33,11 @@ public sealed partial class MainWindow : Window
         _initialWorkingDirectory = initialWorkingDirectory;
 
         AppSettingsStore.LoadInto(_renderOptions);
+        App.ApplyTypographyResources(_renderOptions);
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarDragRegion);
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 760));
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1240, 800));
         string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "UniShell.ico");
         if (File.Exists(iconPath))
         {
@@ -46,6 +47,9 @@ public sealed partial class MainWindow : Window
         ApplyLanguage(_renderOptions.Language);
         ApplyAppTheme(_renderOptions.AppTheme);
         ApplyUiFont(_renderOptions.UiFontFamily);
+        ShortcutHintsBar.Visibility = _renderOptions.ShowShortcutHintsBar
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         _uiSettings.ColorValuesChanged += OnSystemColorValuesChanged;
 
         _profiles = ShellProfile.DiscoverDefaultProfiles();
@@ -531,9 +535,11 @@ public sealed partial class MainWindow : Window
                 return true;
 
             case VirtualKey.H: // Toggle bottom Shortcut Hints Bar
-                ShortcutHintsBar.Visibility = ShortcutHintsBar.Visibility == Visibility.Visible
-                    ? Visibility.Collapsed
-                    : Visibility.Visible;
+                _renderOptions.ShowShortcutHintsBar = !_renderOptions.ShowShortcutHintsBar;
+                ShortcutHintsBar.Visibility = _renderOptions.ShowShortcutHintsBar
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+                AppSettingsStore.Save(_renderOptions);
                 return true;
 
             case (VirtualKey)191: // Ctrl+Shift+? (VK_OEM_2) -> Shortcuts Dialog
@@ -660,6 +666,16 @@ public sealed partial class MainWindow : Window
             new(AppStrings.T("បើកការកំណត់ (Settings)", "Open Settings"), "Ctrl+,", () => SettingsButton_Click(this, new RoutedEventArgs())),
             new(AppStrings.T("បង្ហាញផ្លូវកាត់ក្តារចុច (Shortcuts)", "Show Keyboard Shortcuts"), "Ctrl+Shift+?", () => ShortcutsButton_Click(this, new RoutedEventArgs())),
         };
+
+        foreach (CliToolInfo tool in CliToolRegistry.DiscoverAll())
+        {
+            if (!tool.IsInstalled || tool.Id == "unino") continue;
+            CliToolInfo captured = tool;
+            commands.Add(new PaletteCommandItem(
+                AppStrings.T($"បើក CLI៖ {captured.Name} ({captured.Category})", $"Launch CLI: {captured.Name} ({captured.Category})"),
+                captured.LaunchCommand,
+                () => ActiveTerminal?.SendText($"{captured.LaunchCommand}\r")));
+        }
 
         foreach (ThemePalette palette in ThemePalette.BuiltInThemes)
         {
@@ -793,7 +809,9 @@ public sealed partial class MainWindow : Window
 
     private void HideHintsBarButton_Click(object sender, RoutedEventArgs e)
     {
+        _renderOptions.ShowShortcutHintsBar = false;
         ShortcutHintsBar.Visibility = Visibility.Collapsed;
+        AppSettingsStore.Save(_renderOptions);
         ActivePaneGrid?.FocusActivePane();
     }
 
@@ -848,9 +866,13 @@ public sealed partial class MainWindow : Window
             if (result == ContentDialogResult.Primary)
             {
                 dialog.ApplyToOptions();
+                App.ApplyTypographyResources(_renderOptions);
                 ApplyLanguage(_renderOptions.Language);
                 ApplyAppTheme(_renderOptions.AppTheme);
                 ApplyUiFont(_renderOptions.UiFontFamily);
+                ShortcutHintsBar.Visibility = _renderOptions.ShowShortcutHintsBar
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
                 AppSettingsStore.Save(_renderOptions);
                 RefreshAllTabsStyle();
             }
@@ -863,6 +885,12 @@ public sealed partial class MainWindow : Window
                 && ActiveTerminal is { } activeTerm)
             {
                 activeTerm.SendText($"{dialog.PendingOhMyPoshReloadCommand}\r");
+            }
+
+            if (!string.IsNullOrWhiteSpace(dialog.PendingTerminalCommand)
+                && ActiveTerminal is { } cmdTerm)
+            {
+                cmdTerm.SendText($"{dialog.PendingTerminalCommand}\r");
             }
         }
         catch (Exception ex)

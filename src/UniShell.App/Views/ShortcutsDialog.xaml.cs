@@ -6,6 +6,7 @@ using UniShell.App.Services;
 namespace UniShell.App.Views;
 
 public sealed record ShortcutHintRow(string Category, string Keys, string Description);
+public sealed record ShortcutHintGroup(string Category, IReadOnlyList<ShortcutHintRow> Items);
 
 public sealed partial class ShortcutsDialog : ContentDialog
 {
@@ -22,8 +23,8 @@ public sealed partial class ShortcutsDialog : ContentDialog
             "Filter shortcuts (e.g. Ctrl+Shift+P, unino, grid)...");
         AutomationProperties.SetName(ModalCloseButton, AppStrings.Close);
 
-        string catTabs = AppStrings.ShortcutsCatTabs;
         string catTools = AppStrings.ShortcutsCatTools;
+        string catTabs = AppStrings.ShortcutsCatTabs;
         string catUnino = AppStrings.ShortcutsCatUnino;
 
         _allShortcuts =
@@ -57,27 +58,28 @@ public sealed partial class ShortcutsDialog : ContentDialog
             new(catUnino, "Ctrl + W / Alt + U/E", AppStrings.T("ស្វែងរកអត្ថបទខ្មែរ-អង់គ្លេស / Undo & Redo", "Search Khmer/English / Undo & Redo")),
         ];
 
-        ShortcutsListView.ItemsSource = _allShortcuts;
+        ApplyFilter(string.Empty);
+    }
+
+    private void ApplyFilter(string query)
+    {
+        IEnumerable<ShortcutHintRow> filtered = string.IsNullOrWhiteSpace(query)
+            ? _allShortcuts
+            : _allShortcuts.Where(s =>
+                s.Keys.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || s.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || s.Category.Contains(query, StringComparison.OrdinalIgnoreCase));
+
+        ShortcutGroupsControl.ItemsSource = filtered
+            .GroupBy(s => s.Category)
+            .Select(g => new ShortcutHintGroup(g.Key, g.ToList()))
+            .ToList();
     }
 
     private void ShortcutSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        string q = ShortcutSearchBox.Text.Trim();
-        if (string.IsNullOrEmpty(q))
-        {
-            ShortcutsListView.ItemsSource = _allShortcuts;
-            return;
-        }
-
-        ShortcutsListView.ItemsSource = _allShortcuts
-            .Where(s => s.Keys.Contains(q, StringComparison.OrdinalIgnoreCase)
-                        || s.Description.Contains(q, StringComparison.OrdinalIgnoreCase)
-                        || s.Category.Contains(q, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        ApplyFilter(ShortcutSearchBox.Text.Trim());
     }
 
-    private void ModalCloseButton_Click(object sender, RoutedEventArgs e)
-    {
-        Hide();
-    }
+    private void ModalCloseButton_Click(object sender, RoutedEventArgs e) => Hide();
 }

@@ -8,7 +8,7 @@ namespace UniShell.App.Input;
 /// </summary>
 public static class TerminalKeyMapper
 {
-    public static string? MapKey(VirtualKey key, bool ctrl, bool alt, bool shift, bool applicationCursorKeys = false)
+    public static string? MapKey(VirtualKey key, bool ctrl, bool alt, bool shift, bool applicationCursorKeys = false, int kittyKeyboardFlags = 0)
     {
         // Ctrl + A..Z -> ASCII control codes 0x01..0x1A (nano Ctrl+O/X/K/U/W/G, SIGINT Ctrl+C, etc.)
         if (ctrl && !alt && !shift && key >= VirtualKey.A && key <= VirtualKey.Z)
@@ -49,7 +49,7 @@ public static class TerminalKeyMapper
 
         return key switch
         {
-            VirtualKey.Enter => shift ? "\n" : "\r",
+            VirtualKey.Enter => MapEnter(ctrl, alt, shift, kittyKeyboardFlags),
             VirtualKey.Back => "\x7f",
             VirtualKey.Tab => shift ? "\x1b[Z" : "\t",
             VirtualKey.Escape => "\x1b",
@@ -77,5 +77,23 @@ public static class TerminalKeyMapper
             VirtualKey.F12 => "\x1b[24~",
             _ => null
         };
+    }
+
+    private static string MapEnter(bool ctrl, bool alt, bool shift, int kittyKeyboardFlags)
+    {
+        // Kitty flag 1 = disambiguate escape codes, flag 8 = report all keys as escape codes
+        // (flag 8 implies disambiguation). Modified Enter must not downgrade to '\n' when active,
+        // otherwise TUIs (Claude Code / opencode) cannot distinguish Shift+Enter from Enter.
+        bool reportAllKeys = (kittyKeyboardFlags & 8) != 0;
+        bool disambiguate = (kittyKeyboardFlags & 1) != 0;
+        bool hasModifier = ctrl || alt || shift;
+
+        if (reportAllKeys || (disambiguate && hasModifier))
+        {
+            int modifiers = 1 + (shift ? 1 : 0) + (alt ? 2 : 0) + (ctrl ? 4 : 0);
+            return modifiers == 1 ? "\x1b[13u" : $"\x1b[13;{modifiers}u";
+        }
+
+        return shift ? "\n" : "\r";
     }
 }

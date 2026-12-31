@@ -13,8 +13,9 @@ public static class AppSettingsStore
     {
         public string AppTheme { get; set; } = "System";
         public string Language { get; set; } = "Khmer";
+        public bool ShowShortcutHintsBar { get; set; } = true;
         public string TerminalTheme { get; set; } = "UniShell Dark";
-        public string UiFontFamily { get; set; } = "AgentosUI";
+        public string UiFontFamily { get; set; } = "Segoe UI";
         public string PrimaryFontFamily { get; set; } = "JetBrainsMono Nerd Font Mono";
         public string KhmerFontFamily { get; set; } = "AgentosUI";
         public float FontSize { get; set; } = 11f;
@@ -75,8 +76,9 @@ public static class AppSettingsStore
                 options.KhmerFontFamily = data.KhmerFontFamily;
             }
 
-            options.FontSize = Math.Clamp(data.FontSize, 10f, 32f);
-            options.LineHeightMultiplier = Math.Clamp(data.LineHeightMultiplier, 1.1f, 2.0f);
+            options.ShowShortcutHintsBar = data.ShowShortcutHintsBar;
+            options.FontSize = Math.Clamp(data.FontSize, 8f, 24f);
+            options.LineHeightMultiplier = Math.Clamp(data.LineHeightMultiplier, 1.0f, 2.2f);
 
             if (Enum.TryParse<CursorStyle>(data.CursorStyle, ignoreCase: true, out var cursor))
             {
@@ -102,6 +104,7 @@ public static class AppSettingsStore
             {
                 AppTheme = options.AppTheme.ToString(),
                 Language = options.Language.ToString(),
+                ShowShortcutHintsBar = options.ShowShortcutHintsBar,
                 TerminalTheme = options.Theme.Name,
                 UiFontFamily = options.UiFontFamily,
                 PrimaryFontFamily = options.PrimaryFontFamily,

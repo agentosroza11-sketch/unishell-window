@@ -32,8 +32,14 @@ public sealed class ShellProfile
             "$env:LANG = 'en_US.UTF-8'; " +
             "$env:LC_ALL = 'en_US.UTF-8'; " +
             "$env:LC_CTYPE = 'en_US.UTF-8'; " +
+            "$env:PYTHONUTF8 = '1'; " +
+            "$env:PYTHONIOENCODING = 'utf-8'; " +
+            "$env:LESSCHARSET = 'utf-8'; " +
             "$env:TERM = 'xterm-256color'; " +
             "$env:COLORTERM = 'truecolor'; " +
+            "$env:TERM_PROGRAM = 'UniShell'; " +
+            "$env:TERM_PROGRAM_VERSION = '1.4.0'; " +
+            "if (-not $env:WT_SESSION) { $env:WT_SESSION = [guid]::NewGuid().ToString() }; " +
             $"$env:PATH = '{appDir};' + $env:PATH; " +
             "if (Get-Module PSReadLine) { Set-PSReadLineKeyHandler -Key 'Ctrl+j' -Function AddLine -ErrorAction SilentlyContinue }; " +
             "$__up = $function:prompt; function global:prompt { $r = if ($__up) { & $__up } else { 'PS ' + $executionContext.SessionState.Path.CurrentLocation + '> ' }; $p = $executionContext.SessionState.Path.CurrentLocation; if ($p.Provider.Name -eq 'FileSystem') { '' + [char]27 + ']9;9;' + $p.ProviderPath + [char]7 + $r } else { $r } }; " +

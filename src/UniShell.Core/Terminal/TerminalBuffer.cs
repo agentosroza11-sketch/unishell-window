@@ -37,6 +37,94 @@ public sealed class TerminalBuffer
     /// DEC Private Mode ?2027 (Unicode Grapheme Clustering): advertised to modern TUIs.
     /// </summary>
     public bool GraphemeClusteringMode { get; set; } = true;
+    /// <summary>
+    /// XTerm mouse tracking mode (0 = off, 1000 = normal, 1002 = button, 1003 = any).
+    /// </summary>
+    public int MouseTrackingMode { get; set; }
+    /// <summary>
+    /// DEC Private Mode ?1006 (SGR extended mouse coordinates).
+    /// </summary>
+    public bool SgrMouseMode { get; set; }
+    public bool IsMouseReportingEnabled => MouseTrackingMode != 0;
+
+    // Kitty keyboard protocol requires independent stacks for the main and alternate screens.
+    private const int MaxKittyKeyboardStackDepth = 16;
+    private readonly List<int> _primaryKittyKeyboardStack = new();
+    private readonly List<int> _altKittyKeyboardStack = new();
+    private List<int> ActiveKittyKeyboardStack => _usingAltScreen ? _altKittyKeyboardStack : _primaryKittyKeyboardStack;
+
+    public int KittyKeyboardFlags
+    {
+        get
+        {
+            List<int> stack = ActiveKittyKeyboardStack;
+            return stack.Count > 0 ? stack[^1] : 0;
+        }
+    }
+
+    public bool IsAlternateScreenActive => _usingAltScreen;
+
+    public void PushKittyKeyboardFlags(int flags)
+    {
+        List<int> stack = ActiveKittyKeyboardStack;
+        // Stack is full: evict the OLDEST entry (index 0), not the most recent one.
+        if (stack.Count >= MaxKittyKeyboardStackDepth)
+        {
+            stack.RemoveAt(0);
+        }
+
+        stack.Add(flags);
+    }
+
+    public void PopKittyKeyboardFlags(int count = 1)
+    {
+        List<int> stack = ActiveKittyKeyboardStack;
+        for (int i = 0; i < count && stack.Count > 0; i++)
+        {
+            stack.RemoveAt(stack.Count - 1);
+        }
+    }
+
+    /// <summary>
+    /// Applies CSI = flags ; mode u without modifying the push/pop stack.
+    /// mode 1 replaces all flags, mode 2 sets the given bits, mode 3 clears the given bits.
+    /// </summary>
+    public void SetKittyKeyboardFlags(int flags, int mode = 1)
+    {
+        int current = KittyKeyboardFlags;
+        int next = mode switch
+        {
+            2 => current | flags,
+            3 => current & ~flags,
+            _ => flags
+        };
+
+        List<int> stack = ActiveKittyKeyboardStack;
+        if (stack.Count == 0)
+        {
+            stack.Add(next);
+        }
+        else
+        {
+            stack[^1] = next;
+        }
+    }
+
+    /// <summary>
+    /// Resets transient terminal modes (RIS). Called by VtParser on ESC c.
+    /// </summary>
+    public void ResetModes()
+    {
+        CursorVisible = true;
+        ApplicationCursorKeys = false;
+        BracketedPasteMode = false;
+        SynchronizedOutput = false;
+        GraphemeClusteringMode = true;
+        MouseTrackingMode = 0;
+        SgrMouseMode = false;
+        _primaryKittyKeyboardStack.Clear();
+        _altKittyKeyboardStack.Clear();
+    }
     public int ScrollTop { get; private set; }
     public int ScrollBottom { get; private set; }
     public CellAttributes CurrentAttributes { get; set; } = CellAttributes.Default;
@@ -140,14 +228,17 @@ public sealed class TerminalBuffer
         {
             var grid = ActiveGrid;
 
-            // Attach combining marks, Khmer Coeng + subscript consonants, and dependent vowels
-            // to the previous cell so Khmer syllables stay intact in a single cluster.
+            // Attach zero-width combining marks (Mn/Me, variation selectors, ZWJ) to the
+            // previous cell. Khmer Coeng stays zero-width here, while dependent vowels (Mc)
+            // and subscript consonants occupy their own cells to match ConPTY/Vim wcwidth
+            // and keep cursor addressing / partial redraws aligned. DirectWrite still shapes
+            // the contiguous terminal run so Khmer syllables render as one orthographic unit.
             if (TryAttachToPreviousCell(grid, rune))
             {
                 return;
             }
 
-            byte width = UnicodeHelper.GetDisplayWidth(rune);
+            byte width = UnicodeHelper.GetTerminalCellWidth(rune);
             if (width == 0)
             {
                 return;
@@ -203,7 +294,7 @@ public sealed class TerminalBuffer
             return false;
         }
 
-        if (!UnicodeHelper.ShouldAttachToPreviousCluster(prevText, rune))
+        if (!UnicodeHelper.ShouldAttachToPreviousTerminalCell(prevText, rune))
         {
             return false;
         }

@@ -24,14 +24,25 @@ public sealed class VtParser
     private State _state = State.Ground;
     private readonly StringBuilder _csiParams = new();
     private char _csiPrivateMarker;
+    private char _csiIntermediate;
     private readonly StringBuilder _oscBuffer = new();
     private char _pendingHighSurrogate;
 
     /// <summary>
     /// Raised when the child process queries terminal state (e.g. DSR \x1b[6n cursor position
-    /// report or DA \x1b[c device attributes) and expects a reply written back to ConPTY stdin.
+    /// report, DA \x1b[c, DECRQM \x1b[?2027$p, or OSC 10/11 color queries) and expects a reply.
     /// </summary>
     public event Action<string>? ResponseRequested;
+
+    /// <summary>
+    /// Supplies the active terminal foreground RGB for OSC 10;? queries.
+    /// </summary>
+    public Func<(byte R, byte G, byte B)>? ForegroundColorProvider { get; set; }
+
+    /// <summary>
+    /// Supplies the active terminal background RGB for OSC 11;? queries.
+    /// </summary>
+    public Func<(byte R, byte G, byte B)>? BackgroundColorProvider { get; set; }
 
     public VtParser(TerminalBuffer buffer)
     {
@@ -193,6 +204,7 @@ public sealed class VtParser
             case '[':
                 _csiParams.Clear();
                 _csiPrivateMarker = '\0';
+                _csiIntermediate = '\0';
                 _state = State.CsiEntry;
                 break;
             case ']':
@@ -219,6 +231,7 @@ public sealed class VtParser
             case 'c': // RIS Full Reset
                 _buffer.CurrentAttributes = CellAttributes.Default;
                 _buffer.CurrentHyperlinkUri = null;
+                _buffer.ResetModes();
                 _buffer.EraseInDisplay(2);
                 _buffer.SetCursorPosition(0, 0);
                 _state = State.Ground;
@@ -240,7 +253,7 @@ public sealed class VtParser
         }
         else if (cp >= 0x20 && cp <= 0x2F)
         {
-            // Intermediate bytes — ignore for standard sequences
+            _csiIntermediate = (char)cp;
         }
         else if (cp >= 0x40 && cp <= 0x7E)
         {
@@ -262,6 +275,37 @@ public sealed class VtParser
         if (_csiPrivateMarker == '?')
         {
             ExecutePrivateMode(finalChar, p);
+            return;
+        }
+
+        if (_csiPrivateMarker == '>')
+        {
+            if (finalChar == 'u') // Kitty keyboard protocol push flags
+            {
+                _buffer.PushKittyKeyboardFlags(P(0, 0));
+            }
+            else if (finalChar == 'c') // Secondary DA
+            {
+                ResponseRequested?.Invoke("\x1b[>0;130;0c");
+            }
+            return;
+        }
+
+        if (_csiPrivateMarker == '<')
+        {
+            if (finalChar == 'u') // Kitty keyboard protocol pop flags
+            {
+                _buffer.PopKittyKeyboardFlags(Math.Max(1, P(0, 1)));
+            }
+            return;
+        }
+
+        if (_csiPrivateMarker == '=')
+        {
+            if (finalChar == 'u') // Kitty keyboard protocol set flags: CSI = flags ; mode u
+            {
+                _buffer.SetKittyKeyboardFlags(P(0, 0), P(1, 1));
+            }
             return;
         }
 
@@ -358,6 +402,34 @@ public sealed class VtParser
 
     private void ExecutePrivateMode(char finalChar, int[] parameters)
     {
+        // Kitty keyboard protocol query: CSI ? u
+        if (finalChar == 'u')
+        {
+            ResponseRequested?.Invoke($"\x1b[?{_buffer.KittyKeyboardFlags}u");
+            return;
+        }
+
+        // DECRQM (Request Mode): CSI ? Ps $ p -> reply CSI ? Ps ; Pm $ y
+        // Pm: 0=not recognized, 1=set, 2=reset
+        if (finalChar == 'p' && _csiIntermediate == '$')
+        {
+            int mode = parameters.Length > 0 ? parameters[0] : 0;
+            int status = mode switch
+            {
+                1 => _buffer.ApplicationCursorKeys ? 1 : 2,
+                25 => _buffer.CursorVisible ? 1 : 2,
+                1000 or 1002 or 1003 => _buffer.MouseTrackingMode == mode ? 1 : 2,
+                1006 => _buffer.SgrMouseMode ? 1 : 2,
+                47 or 1047 or 1049 => _buffer.IsAlternateScreenActive ? 1 : 2,
+                2004 => _buffer.BracketedPasteMode ? 1 : 2,
+                2026 => _buffer.SynchronizedOutput ? 1 : 2,
+                2027 => _buffer.GraphemeClusteringMode ? 1 : 2,
+                _ => 0
+            };
+            ResponseRequested?.Invoke($"\x1b[?{mode};{status}$y");
+            return;
+        }
+
         bool enable = finalChar == 'h';
         if (finalChar != 'h' && finalChar != 'l')
         {
@@ -373,6 +445,19 @@ public sealed class VtParser
                     break;
                 case 25: // DECTCEM - Cursor visibility
                     _buffer.CursorVisible = enable;
+                    break;
+                case 1000 or 1002 or 1003: // XTerm mouse tracking (opencode, superfile, vim, lazygit)
+                    if (enable)
+                    {
+                        _buffer.MouseTrackingMode = mode;
+                    }
+                    else if (_buffer.MouseTrackingMode == mode)
+                    {
+                        _buffer.MouseTrackingMode = 0;
+                    }
+                    break;
+                case 1006: // SGR extended mouse reporting
+                    _buffer.SgrMouseMode = enable;
                     break;
                 case 1049: // Alternate screen buffer + save/restore cursor
                     if (enable)
@@ -558,6 +643,14 @@ public sealed class VtParser
                 break;
             case "9" when payload.StartsWith("9;", StringComparison.Ordinal):
                 _buffer.SetWorkingDirectory(payload[2..]);
+                break;
+            case "10" when payload.Trim() == "?": // Foreground color query (opencode, vim, superfile)
+                var fg = ForegroundColorProvider?.Invoke() ?? (229, 233, 240);
+                ResponseRequested?.Invoke($"\x1b]10;rgb:{fg.R:x2}{fg.R:x2}/{fg.G:x2}{fg.G:x2}/{fg.B:x2}{fg.B:x2}\x1b\\");
+                break;
+            case "11" when payload.Trim() == "?": // Background color query (Dark/Light TUI auto-detect)
+                var bg = BackgroundColorProvider?.Invoke() ?? (15, 17, 23);
+                ResponseRequested?.Invoke($"\x1b]11;rgb:{bg.R:x2}{bg.R:x2}/{bg.G:x2}{bg.G:x2}/{bg.B:x2}{bg.B:x2}\x1b\\");
                 break;
         }
     }

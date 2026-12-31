@@ -59,9 +59,18 @@ public static class AppStrings
 
     public static string NavAppearance => T("រូបរាង", "Appearance");
     public static string NavFonts => T("ពុម្ពអក្សរ និងខ្មែរ", "Fonts & Khmer");
+    public static string NavCliTools => T("កម្មវិធី CLI", "CLI Tools");
     public static string NavOhMyPosh => "Oh My Posh";
     public static string NavUnino => T("កម្មវិធី UniNo", "UniNo Editor");
     public static string NavAbout => T("អំពីកម្មវិធី", "About");
+
+    public static string CliToolsDesc => T(
+        "UniShell គាំទ្រ UTF-8, DECRQM ?2027 (Khmer Grapheme Clustering), SGR Mouse, OSC 10/11 និង Kitty Shift+Enter សម្រាប់ AI & TUI CLIs ទាំងអស់នេះ។",
+        "UniShell enables UTF-8, DECRQM ?2027 (Khmer Grapheme Clustering), SGR Mouse, OSC 10/11 theme sync, and Kitty Shift+Enter for all these AI & TUI CLIs.");
+    public static string CliInstalled => T("បានដំឡើង", "Installed");
+    public static string CliNotInstalled => T("មិនទាន់ដំឡើង", "Not Installed");
+    public static string CliLaunch => T("បើកប្រើ", "Launch");
+    public static string CliInstall => T("ដំឡើង", "Install");
 
     public static string SectionAppearanceTitle => T("រូបរាង និងពណ៌", "Appearance & Themes");
     public static string LanguageHeader => T("ភាសាកម្មវិធី (Language)", "App Language");
@@ -75,6 +84,10 @@ public static class AppStrings
     public static string TerminalThemeSubtitle => T("ពណ៌ ១៤ ប្រភេទសម្រាប់ Terminal និងកម្មវិធី UniNo", "14 built-in palettes shared by Terminal & UniNo");
     public static string CursorStyleHeader => T("រូបរាងទស្សន៍ទ្រនិច", "Cursor Style");
     public static string CursorStyleSubtitle => T("ជ្រើសរើស Bar, Block ឬ Underline", "Choose Bar, Block, or Underline cursor");
+    public static string ShowHintsBarTitle => T("បង្ហាញរបារជំនួយផ្លូវកាត់ខាងក្រោម", "Show Shortcut Hints Bar");
+    public static string ShowHintsBarSubtitle => T("បិទ/បើករបារជំនួយខាងក្រោម (Ctrl+Shift+H)", "Toggle the floating bottom shortcut hints bar (Ctrl+Shift+H)");
+    public static string TypographySectionTitle => T("ពុម្ពអក្សរ និងទំហំអក្សរ (Live Preview)", "Typography & Khmer Shaping");
+    public static string ResetDefaults => T("កំណត់លំនាំដើមវិញ", "Reset Defaults");
 
     // AI Clipboard Media (Snipping Tool)
     public static string ClipboardMediaTitle => T("បិទភ្ជាប់រូបភាព និងវីដេអូសម្រាប់ AI (Snipping Tool)", "AI Clipboard Media (Snipping Tool)");

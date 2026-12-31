@@ -24,7 +24,8 @@ public sealed class TerminalRenderOptions
 {
     public AppThemeMode AppTheme { get; set; } = AppThemeMode.System;
     public AppLanguage Language { get; set; } = AppLanguage.Khmer;
-    public string UiFontFamily { get; set; } = "AgentosUI";
+    public bool ShowShortcutHintsBar { get; set; } = true;
+    public string UiFontFamily { get; set; } = "Segoe UI";
     public string PrimaryFontFamily { get; set; } = "JetBrainsMono Nerd Font Mono";
     public string KhmerFontFamily { get; set; } = "AgentosUI";
     public float FontSize { get; set; } = 11f;

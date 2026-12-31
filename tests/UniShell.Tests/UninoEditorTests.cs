@@ -87,7 +87,7 @@ public sealed class UninoEditorTests
                 lock (output)
                 {
                     output.Append(chunk);
-                    if (output.ToString().Contains("UniNo 1.2", StringComparison.Ordinal))
+                    if (output.ToString().Contains("UniNo 1.", StringComparison.Ordinal))
                     {
                         ready.Set();
                     }

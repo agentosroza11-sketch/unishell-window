@@ -35,6 +35,8 @@ public sealed partial class TerminalView : UserControl, IDisposable
     private int _scrollOffset;
     private bool _cursorBlinkOn = true;
     private bool _isSelecting;
+    private int _mousePressedButton = -1;
+    private (int Row, int Col) _lastMouseReportCell = (-1, -1);
     private TerminalSelection? _selection;
     private TerminalLinkHighlight? _hoveredLink;
     private (int Row, int Col) _lastHoverCell = (-1, -1);
@@ -62,7 +64,11 @@ public sealed partial class TerminalView : UserControl, IDisposable
         _renderOptions = renderOptions;
         _workingDirectory = workingDirectory;
         _buffer = new TerminalBuffer(120, 30);
-        _parser = new VtParser(_buffer);
+        _parser = new VtParser(_buffer)
+        {
+            ForegroundColorProvider = () => (_renderOptions.Theme.Foreground.R, _renderOptions.Theme.Foreground.G, _renderOptions.Theme.Foreground.B),
+            BackgroundColorProvider = () => (_renderOptions.Theme.Background.R, _renderOptions.Theme.Background.G, _renderOptions.Theme.Background.B)
+        };
         _parser.ResponseRequested += reply => _session?.SendInput(reply);
         _renderer = new TerminalRenderer(_renderOptions);
 
@@ -545,7 +551,7 @@ public sealed partial class TerminalView : UserControl, IDisposable
             return;
         }
 
-        string? mapped = TerminalKeyMapper.MapKey(e.Key, ctrl, alt, shift, _buffer.ApplicationCursorKeys);
+        string? mapped = TerminalKeyMapper.MapKey(e.Key, ctrl, alt, shift, _buffer.ApplicationCursorKeys, _buffer.KittyKeyboardFlags);
         if (mapped is not null)
         {
             _selection = null;
@@ -581,6 +587,23 @@ public sealed partial class TerminalView : UserControl, IDisposable
         FocusInput();
         DispatcherQueue.TryEnqueue(FocusInput);
         var props = e.GetCurrentPoint(TerminalCanvas).Properties;
+
+        // Forward SGR mouse clicks to TUIs (opencode, superfile, vim, lazygit, yazi) unless Shift is held for selection.
+        if (_buffer.IsMouseReportingEnabled && !IsKeyDown(VirtualKey.Shift))
+        {
+            var mpt = e.GetCurrentPoint(TerminalCanvas).Position;
+            (int mRow, int mCol) = _renderer.HitTestCell((float)mpt.X, (float)mpt.Y, _buffer.Rows, _buffer.Columns);
+            int btn = props.IsLeftButtonPressed ? 0 : props.IsMiddleButtonPressed ? 1 : props.IsRightButtonPressed ? 2 : -1;
+            if (btn >= 0)
+            {
+                _mousePressedButton = btn;
+                _lastMouseReportCell = (mRow, mCol);
+                RootGrid.CapturePointer(e.Pointer);
+                e.Handled = true;
+                SendMouseEvent(btn, mCol, mRow, pressed: true);
+                return;
+            }
+        }
 
         if (props.IsRightButtonPressed)
         {
@@ -750,6 +773,20 @@ public sealed partial class TerminalView : UserControl, IDisposable
         var pt = e.GetCurrentPoint(TerminalCanvas).Position;
         _lastPointerPosition = pt;
 
+        // Forward drag / hover motion to TUIs that requested 1002 (button-event) or 1003 (any-event) tracking.
+        if (_buffer.IsMouseReportingEnabled && !IsKeyDown(VirtualKey.Shift)
+            && (_buffer.MouseTrackingMode == 1003 || (_buffer.MouseTrackingMode == 1002 && _mousePressedButton >= 0)))
+        {
+            (int mRow, int mCol) = _renderer.HitTestCell((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
+            if (_lastMouseReportCell != (mRow, mCol))
+            {
+                _lastMouseReportCell = (mRow, mCol);
+                int motionCode = _mousePressedButton >= 0 ? 32 + _mousePressedButton : 35;
+                SendMouseEvent(motionCode, mCol, mRow, pressed: true);
+            }
+            return;
+        }
+
         if (_isSelecting && _selection is not null)
         {
             (int row, int col) = _renderer.HitTestSelectionBoundary((float)pt.X, (float)pt.Y, _buffer.Rows, _buffer.Columns);
@@ -814,6 +851,22 @@ public sealed partial class TerminalView : UserControl, IDisposable
 
     private void RootGrid_PointerReleased(object sender, PointerRoutedEventArgs e)
     {
+        if (_mousePressedButton >= 0)
+        {
+            int releasedButton = _mousePressedButton;
+            _mousePressedButton = -1;
+            _lastMouseReportCell = (-1, -1);
+            RootGrid.ReleasePointerCapture(e.Pointer);
+            if (_buffer.IsMouseReportingEnabled)
+            {
+                var mpt = e.GetCurrentPoint(TerminalCanvas).Position;
+                (int mRow, int mCol) = _renderer.HitTestCell((float)mpt.X, (float)mpt.Y, _buffer.Rows, _buffer.Columns);
+                SendMouseEvent(releasedButton, mCol, mRow, pressed: false);
+                e.Handled = true;
+            }
+            return;
+        }
+
         if (_isSelecting)
         {
             _isSelecting = false;
@@ -824,15 +877,44 @@ public sealed partial class TerminalView : UserControl, IDisposable
     private void RootGrid_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
     {
         _isSelecting = false;
+        _mousePressedButton = -1;
+        _lastMouseReportCell = (-1, -1);
     }
 
     private void RootGrid_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
         int delta = e.GetCurrentPoint(TerminalCanvas).Properties.MouseWheelDelta;
+        if (_buffer.IsMouseReportingEnabled && !IsKeyDown(VirtualKey.Shift))
+        {
+            var mpt = e.GetCurrentPoint(TerminalCanvas).Position;
+            (int mRow, int mCol) = _renderer.HitTestCell((float)mpt.X, (float)mpt.Y, _buffer.Rows, _buffer.Columns);
+            int wheelBtn = delta > 0 ? 64 : 65; // SGR wheel up / down
+            SendMouseEvent(wheelBtn, mCol, mRow, pressed: true);
+            e.Handled = true;
+            return;
+        }
+
         int lines = delta > 0 ? 3 : -3;
         _scrollOffset = Math.Clamp(_scrollOffset + lines, 0, _buffer.ScrollbackCount);
         ClearHoveredLink();
         TerminalCanvas.Invalidate();
+    }
+
+    private void SendMouseEvent(int buttonCode, int col0, int row0, bool pressed)
+    {
+        int col = Math.Clamp(col0 + 1, 1, Math.Max(1, _buffer.Columns));
+        int row = Math.Clamp(row0 + 1, 1, Math.Max(1, _buffer.Rows));
+        if (_buffer.SgrMouseMode)
+        {
+            char suffix = pressed ? 'M' : 'm';
+            _session?.SendInput($"\x1b[<{buttonCode};{col};{row}{suffix}");
+        }
+        else if (col <= 223 && row <= 223)
+        {
+            // Legacy X10 encoding has no release button code; 3 announces a button release.
+            int x10Code = pressed ? buttonCode : 3;
+            _session?.SendInput($"\x1b[M{(char)(32 + x10Code)}{(char)(32 + col)}{(char)(32 + row)}");
+        }
     }
 
     private static bool IsKeyDown(VirtualKey key) =>

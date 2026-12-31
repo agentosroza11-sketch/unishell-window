@@ -14,12 +14,12 @@ public sealed partial class SettingsDialog : ContentDialog
 {
     private readonly TerminalRenderOptions _options;
     private readonly bool _isInitializing = true;
-    private bool _isUpdatingLocale;
     private readonly IReadOnlyList<OhMyPoshThemeInfo> _allOhMyPoshThemes;
     private readonly string _profilePath;
     private string? _initialOhMyPoshFile;
 
     public string? PendingOhMyPoshReloadCommand { get; private set; }
+    public string? PendingTerminalCommand { get; private set; }
 
     public SettingsDialog(TerminalRenderOptions options)
     {
@@ -32,11 +32,12 @@ public sealed partial class SettingsDialog : ContentDialog
         ThemeCombo.ItemsSource = ThemePalette.BuiltInThemes.Select(t => t.Name).ToList();
         ThemeCombo.SelectedItem = options.Theme.Name;
 
+        ShowHintsBarToggle.IsOn = options.ShowShortcutHintsBar;
+
         var uiFonts = FontFallbackManager.GetAvailableUiFonts();
         UiFontCombo.ItemsSource = uiFonts;
         UiFontCombo.SelectedItem = uiFonts.FirstOrDefault(f =>
             string.Equals(f, options.UiFontFamily, StringComparison.OrdinalIgnoreCase)) ?? uiFonts[0];
-        FontFamily = new FontFamily(FontFallbackManager.ResolveUiFontStack(options.UiFontFamily));
 
         var monoFonts = FontFallbackManager.GetAvailableMonospaceFonts();
         PrimaryFontCombo.ItemsSource = monoFonts;
@@ -62,97 +63,169 @@ public sealed partial class SettingsDialog : ContentDialog
         PopulateOhMyPoshList(string.Empty);
 
         ApplyLocalizedStrings(options.Language, options.AppTheme);
-        SidebarNav.SelectedItem = NavAppearanceItem;
 
         _isInitializing = false;
         UpdateThemePreview();
-        UpdateKhmerPreview();
+        UpdateTypographyPreview();
     }
 
     private void ApplyLocalizedStrings(AppLanguage language, AppThemeMode currentThemeMode)
     {
-        _isUpdatingLocale = true;
-        try
+        AppStrings.Current = language;
+
+        DialogTitleText.Text = AppStrings.SettingsTitle;
+        PrimaryButtonText = AppStrings.Apply;
+        CloseButtonText = AppStrings.Cancel;
+        AutomationProperties.SetName(ModalCloseButton, AppStrings.Close);
+
+        TabAppearance.Text = AppStrings.NavAppearance;
+        TabCliTools.Text = AppStrings.NavCliTools;
+        TabOhMyPosh.Text = AppStrings.NavOhMyPosh;
+        TabUnino.Text = AppStrings.NavUnino;
+        TabAbout.Text = AppStrings.NavAbout;
+        CliToolsDescText.Text = AppStrings.CliToolsDesc;
+        PopulateCliToolsPanel();
+
+        LanguageRowTitle.Text = AppStrings.LanguageHeader;
+        LanguageRowSubtitle.Text = AppStrings.LanguageSubtitle;
+        AppThemeRowTitle.Text = AppStrings.AppThemeHeader;
+        AppThemeRowSubtitle.Text = AppStrings.AppThemeSubtitle;
+        TerminalThemeRowTitle.Text = AppStrings.TerminalThemeHeader;
+        TerminalThemeRowSubtitle.Text = AppStrings.TerminalThemeSubtitle;
+        CursorStyleRowTitle.Text = AppStrings.CursorStyleHeader;
+        CursorStyleRowSubtitle.Text = AppStrings.CursorStyleSubtitle;
+        ShowHintsBarTitleText.Text = AppStrings.ShowHintsBarTitle;
+        ShowHintsBarSubtitleText.Text = AppStrings.ShowHintsBarSubtitle;
+
+        TypographySectionHeader.Text = AppStrings.TypographySectionTitle;
+        UiFontCombo.Header = AppStrings.UiFontHeader;
+        PrimaryFontCombo.Header = AppStrings.PrimaryFontHeader;
+        KhmerFontCombo.Header = AppStrings.KhmerFontHeader;
+        FontSizeBox.Header = AppStrings.FontSizeHeader;
+        LineHeightBox.Header = AppStrings.LineHeightHeader;
+        ResetTypographyText.Text = AppStrings.ResetDefaults;
+
+        ClipboardMediaTitleText.Text = AppStrings.ClipboardMediaTitle;
+        ClipboardMediaDescText.Text = AppStrings.ClipboardMediaDesc;
+        ClipboardMediaPathText.Text = ClipboardMediaService.ClipsDirectory;
+        OpenClipsFolderText.Text = AppStrings.ClipboardMediaOpenFolder;
+        ClearClipsText.Text = AppStrings.ClipboardMediaClear;
+        RefreshClipsCount();
+
+        int themeIdx = currentThemeMode switch
         {
-            AppStrings.Current = language;
+            AppThemeMode.Dark => 1,
+            AppThemeMode.Light => 2,
+            _ => 0
+        };
+        AppThemeCombo.ItemsSource = new[] { AppStrings.ThemeSystem, AppStrings.ThemeDark, AppStrings.ThemeLight };
+        AppThemeCombo.SelectedIndex = themeIdx;
 
-            DialogTitleText.Text = AppStrings.SettingsTitle;
-            PrimaryButtonText = AppStrings.Apply;
-            CloseButtonText = AppStrings.Cancel;
-            AutomationProperties.SetName(ModalCloseButton, AppStrings.Close);
-            AutomationProperties.SetName(SidebarNav, AppStrings.SettingsTitle);
+        OhMyPoshProfilePathText.Text = $"Profile: {_profilePath} ({_allOhMyPoshThemes.Count} themes)";
+        OhMyPoshSearchBox.PlaceholderText = AppStrings.OmpSearchPlaceholder;
+        ApplyOhMyPoshButton.Content = AppStrings.OmpSaveButton;
 
-            NavAppearanceText.Text = AppStrings.NavAppearance;
-            NavFontsText.Text = AppStrings.NavFonts;
-            NavOhMyPoshText.Text = AppStrings.NavOhMyPosh;
-            NavUninoText.Text = AppStrings.NavUnino;
-            NavAboutText.Text = AppStrings.NavAbout;
-            SidebarLanguageText.Text = AppStrings.T("ភាសា៖ ខ្មែរ", "Lang: English");
+        SectionUninoDescText.Text = AppStrings.SectionUninoDesc;
+        UninoHowToLaunchHeader.Text = AppStrings.UninoHowToLaunch;
+        UninoLaunchLine1Text.Text = AppStrings.UninoLaunchLine1;
+        UninoLaunchLine2Text.Text = AppStrings.UninoLaunchLine2;
+        UninoShortcutsHeaderText.Text = AppStrings.UninoShortcutsHeader;
 
-            SectionAppearanceHeader.Text = AppStrings.SectionAppearanceTitle;
-            LanguageRowTitle.Text = AppStrings.LanguageHeader;
-            LanguageRowSubtitle.Text = AppStrings.LanguageSubtitle;
-            AppThemeRowTitle.Text = AppStrings.AppThemeHeader;
-            AppThemeRowSubtitle.Text = AppStrings.AppThemeSubtitle;
-            TerminalThemeRowTitle.Text = AppStrings.TerminalThemeHeader;
-            TerminalThemeRowSubtitle.Text = AppStrings.TerminalThemeSubtitle;
-            CursorStyleRowTitle.Text = AppStrings.CursorStyleHeader;
-            CursorStyleRowSubtitle.Text = AppStrings.CursorStyleSubtitle;
-
-            ClipboardMediaTitleText.Text = AppStrings.ClipboardMediaTitle;
-            ClipboardMediaDescText.Text = AppStrings.ClipboardMediaDesc;
-            ClipboardMediaPathText.Text = ClipboardMediaService.ClipsDirectory;
-            OpenClipsFolderText.Text = AppStrings.ClipboardMediaOpenFolder;
-            ClearClipsText.Text = AppStrings.ClipboardMediaClear;
-            RefreshClipsCount();
-
-            int themeIdx = currentThemeMode switch
-            {
-                AppThemeMode.Dark => 1,
-                AppThemeMode.Light => 2,
-                _ => 0
-            };
-            AppThemeCombo.ItemsSource = new[] { AppStrings.ThemeSystem, AppStrings.ThemeDark, AppStrings.ThemeLight };
-            AppThemeCombo.SelectedIndex = themeIdx;
-
-            SectionFontsHeader.Text = AppStrings.SectionFontsTitle;
-            UiFontRowTitle.Text = AppStrings.UiFontHeader;
-            UiFontRowSubtitle.Text = AppStrings.UiFontSubtitle;
-            PrimaryFontRowTitle.Text = AppStrings.PrimaryFontHeader;
-            PrimaryFontRowSubtitle.Text = AppStrings.PrimaryFontSubtitle;
-            KhmerFontRowTitle.Text = AppStrings.KhmerFontHeader;
-            KhmerFontRowSubtitle.Text = AppStrings.KhmerFontSubtitle;
-            FontSizeBox.Header = AppStrings.FontSizeHeader;
-            LineHeightBox.Header = AppStrings.LineHeightHeader;
-            KhmerPreviewHeaderText.Text = AppStrings.KhmerPreviewHeader;
-
-            SectionOmpHeader.Text = AppStrings.SectionOmpTitle;
-            OhMyPoshProfilePathText.Text = $"Profile: {_profilePath} ({_allOhMyPoshThemes.Count} themes)";
-            OhMyPoshSearchBox.PlaceholderText = AppStrings.OmpSearchPlaceholder;
-            ApplyOhMyPoshButton.Content = AppStrings.OmpSaveButton;
-
-            SectionUninoHeader.Text = AppStrings.SectionUninoTitle;
-            SectionUninoDescText.Text = AppStrings.SectionUninoDesc;
-            UninoHowToLaunchHeader.Text = AppStrings.UninoHowToLaunch;
-            UninoLaunchLine1Text.Text = AppStrings.UninoLaunchLine1;
-            UninoLaunchLine2Text.Text = AppStrings.UninoLaunchLine2;
-            UninoShortcutsHeaderText.Text = AppStrings.UninoShortcutsHeader;
-
-            SectionAboutHeader.Text = AppStrings.SectionAboutTitle;
-            AboutSubtitleText.Text = AppStrings.AboutSubtitle;
-            AboutDescText.Text = AppStrings.AboutDesc;
-            CopyrightLine1Text.Text = AppStrings.CopyrightLine1;
-            CopyrightLine2Text.Text = AppStrings.CopyrightLine2;
-        }
-        finally
-        {
-            _isUpdatingLocale = false;
-        }
+        AboutSubtitleText.Text = AppStrings.AboutSubtitle;
+        AboutDescText.Text = AppStrings.AboutDesc;
+        CopyrightLine1Text.Text = AppStrings.CopyrightLine1;
+        CopyrightLine2Text.Text = AppStrings.CopyrightLine2;
     }
 
-    private void ModalCloseButton_Click(object sender, RoutedEventArgs e)
+    private void ModalCloseButton_Click(object sender, RoutedEventArgs e) => Hide();
+
+    private void SettingsSelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
-        Hide();
+        if (AppearanceSection is null)
+        {
+            return;
+        }
+
+        string tag = sender.SelectedItem?.Tag as string ?? "appearance";
+        AppearanceSection.Visibility = tag == "appearance" ? Visibility.Visible : Visibility.Collapsed;
+        CliToolsSection.Visibility = tag == "clitools" ? Visibility.Visible : Visibility.Collapsed;
+        OhMyPoshSection.Visibility = tag == "ohmyposh" ? Visibility.Visible : Visibility.Collapsed;
+        UninoSection.Visibility = tag == "unino" ? Visibility.Visible : Visibility.Collapsed;
+        AboutSection.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void PopulateCliToolsPanel()
+    {
+        CliToolsListPanel.Children.Clear();
+        var tools = CliToolRegistry.DiscoverAll();
+        var rowStyle = Application.Current.Resources["AppSettingsRowStyle"] as Style;
+        var badgeStyle = Application.Current.Resources["AppBadgeStyle"] as Style;
+        var captionStyle = Application.Current.Resources["AppCaptionStyle"] as Style;
+
+        foreach (CliToolInfo tool in tools)
+        {
+            var grid = new Grid { ColumnSpacing = 10 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            titleRow.Children.Add(new TextBlock { Text = tool.Name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            var catBadge = new Border { Style = badgeStyle };
+            catBadge.Child = new TextBlock { Text = tool.Category, Style = captionStyle };
+            titleRow.Children.Add(catBadge);
+
+            var leftStack = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            leftStack.Children.Add(titleRow);
+            leftStack.Children.Add(new TextBlock
+            {
+                Text = AppStrings.IsKhmer ? tool.DescriptionKm : tool.DescriptionEn,
+                Style = captionStyle,
+                TextWrapping = TextWrapping.Wrap
+            });
+            Grid.SetColumn(leftStack, 0);
+            grid.Children.Add(leftStack);
+
+            var statusBadge = new Border { Style = badgeStyle, VerticalAlignment = VerticalAlignment.Center };
+            statusBadge.Child = new TextBlock
+            {
+                Text = tool.IsInstalled ? AppStrings.CliInstalled : AppStrings.CliNotInstalled,
+                Style = captionStyle,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = tool.IsInstalled
+                    ? (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"]
+                    : (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
+            };
+            Grid.SetColumn(statusBadge, 1);
+            grid.Children.Add(statusBadge);
+
+            if (tool.IsInstalled)
+            {
+                string cmd = tool.LaunchCommand;
+                var launchBtn = new Button { Content = AppStrings.CliLaunch, Padding = new Thickness(10, 4, 10, 4) };
+                launchBtn.Click += (_, _) =>
+                {
+                    PendingTerminalCommand = cmd;
+                    Hide();
+                };
+                Grid.SetColumn(launchBtn, 2);
+                grid.Children.Add(launchBtn);
+            }
+            else if (!string.IsNullOrWhiteSpace(tool.InstallCommand))
+            {
+                string installCmd = tool.InstallCommand;
+                var installBtn = new Button { Content = AppStrings.CliInstall, Padding = new Thickness(10, 4, 10, 4) };
+                installBtn.Click += (_, _) =>
+                {
+                    PendingTerminalCommand = installCmd;
+                    Hide();
+                };
+                Grid.SetColumn(installBtn, 2);
+                grid.Children.Add(installBtn);
+            }
+
+            CliToolsListPanel.Children.Add(new Border { Style = rowStyle, Child = grid });
+        }
     }
 
     private void RefreshClipsCount()
@@ -184,31 +257,16 @@ public sealed partial class SettingsDialog : ContentDialog
         ClipboardMediaInfoBar.IsOpen = true;
     }
 
-    private void SidebarLanguageButton_Click(object sender, RoutedEventArgs e)
-    {
-        LanguageCombo.SelectedIndex = LanguageCombo.SelectedIndex == 0 ? 1 : 0;
-    }
-
     private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_isInitializing)
-        {
-            return;
-        }
-
+        if (_isInitializing) return;
         AppLanguage selected = LanguageCombo.SelectedIndex == 1 ? AppLanguage.English : AppLanguage.Khmer;
-        AppThemeMode currentTheme = GetSelectedAppTheme();
-        ApplyLocalizedStrings(selected, currentTheme);
+        ApplyLocalizedStrings(selected, GetSelectedAppTheme());
     }
 
     private void AppThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_isInitializing || _isUpdatingLocale)
-        {
-            return;
-        }
-
-        // Live-preview the WinUI 3 theme directly on the Settings dialog!
+        if (_isInitializing) return;
         RequestedTheme = GetSelectedAppTheme() switch
         {
             AppThemeMode.Dark => ElementTheme.Dark,
@@ -275,43 +333,18 @@ public sealed partial class SettingsDialog : ContentDialog
         }
     }
 
-    private void SidebarNav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        if (AppearanceSection is null)
-        {
-            return;
-        }
-
-        string tag = (args.SelectedItem as NavigationViewItem)?.Tag as string ?? "appearance";
-        AppearanceSection.Visibility = tag == "appearance" ? Visibility.Visible : Visibility.Collapsed;
-        FontsSection.Visibility = tag == "fonts" ? Visibility.Visible : Visibility.Collapsed;
-        OhMyPoshSection.Visibility = tag == "ohmyposh" ? Visibility.Visible : Visibility.Collapsed;
-        UninoSection.Visibility = tag == "unino" ? Visibility.Visible : Visibility.Collapsed;
-        AboutSection.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
-    }
-
     private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_isInitializing)
-        {
-            UpdateThemePreview();
-        }
+        if (!_isInitializing) UpdateThemePreview();
     }
 
     private void UpdateThemePreview()
     {
-        if (ThemeCombo.SelectedItem is not string themeName)
-        {
-            return;
-        }
-
+        if (ThemeCombo.SelectedItem is not string themeName) return;
         ThemePalette? palette = ThemePalette.BuiltInThemes.FirstOrDefault(t => t.Name == themeName);
-        if (palette is null)
-        {
-            return;
-        }
+        if (palette is null) return;
 
-        ThemePreviewCard.Background = new SolidColorBrush(palette.Background);
+        ThemePreviewStrip.Background = new SolidColorBrush(palette.Background);
         ThemePreviewPrompt.Foreground = new SolidColorBrush(palette.Foreground);
 
         ThemeSwatchStrip.Children.Clear();
@@ -320,44 +353,67 @@ public sealed partial class SettingsDialog : ContentDialog
         {
             ThemeSwatchStrip.Children.Add(new Ellipse
             {
-                Width = 16,
-                Height = 16,
+                Width = 14,
+                Height = 14,
                 Fill = new SolidColorBrush(palette.Ansi16[idx])
             });
         }
     }
 
-    private void UiFontCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void TypographyControl_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (!_isInitializing && UiFontCombo.SelectedItem is string fontName)
-        {
-            FontFamily = new FontFamily(FontFallbackManager.ResolveUiFontStack(fontName));
-        }
+        if (!_isInitializing) UpdateTypographyPreview();
     }
 
-    private void KhmerFontCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void TypographyNumber_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
     {
-        if (!_isInitializing)
-        {
-            UpdateKhmerPreview();
-        }
+        if (!_isInitializing) UpdateTypographyPreview();
     }
 
-    private void UpdateKhmerPreview()
+    private void ResetTypographyButton_Click(object sender, RoutedEventArgs e)
+    {
+        var uiFonts = UiFontCombo.ItemsSource as IReadOnlyList<string>;
+        UiFontCombo.SelectedItem = uiFonts?.FirstOrDefault(f => string.Equals(f, "Segoe UI", StringComparison.OrdinalIgnoreCase)) ?? UiFontCombo.SelectedItem;
+
+        var monoFonts = PrimaryFontCombo.ItemsSource as IReadOnlyList<string>;
+        PrimaryFontCombo.SelectedItem = monoFonts?.FirstOrDefault(f => string.Equals(f, "JetBrainsMono Nerd Font Mono", StringComparison.OrdinalIgnoreCase)) ?? PrimaryFontCombo.SelectedItem;
+
+        var khmerFonts = KhmerFontCombo.ItemsSource as IReadOnlyList<string>;
+        KhmerFontCombo.SelectedItem = khmerFonts?.FirstOrDefault(f => string.Equals(f, "AgentosUI", StringComparison.OrdinalIgnoreCase)) ?? KhmerFontCombo.SelectedItem;
+
+        FontSizeBox.Value = 11.0;
+        LineHeightBox.Value = 1.25;
+        UpdateTypographyPreview();
+    }
+
+    private void UpdateTypographyPreview()
     {
         try
         {
-            if (KhmerFontCombo.SelectedItem is string fontName && !string.IsNullOrWhiteSpace(fontName))
-            {
-                string resolvedSpec = FontFallbackManager.ResolveKhmerFont(fontName);
-                KhmerPreviewText.FontFamily = new FontFamily(resolvedSpec);
-                KhmerFontSupportInfo info = FontFallbackManager.CheckKhmerSupport(fontName);
-                KhmerSupportInfoBar.Severity = info.IsFullKhmerSupport
-                    ? InfoBarSeverity.Success
-                    : InfoBarSeverity.Warning;
-                KhmerSupportInfoBar.Message = info.Summary;
-                KhmerSupportInfoBar.IsOpen = true;
-            }
+            string uiFont = UiFontCombo.SelectedItem as string ?? "Segoe UI";
+            string khmerFont = KhmerFontCombo.SelectedItem as string ?? "AgentosUI";
+            double size = double.IsNaN(FontSizeBox.Value) ? 11.0 : Math.Clamp(FontSizeBox.Value, 8.0, 24.0);
+            double mult = double.IsNaN(LineHeightBox.Value) ? 1.25 : Math.Clamp(LineHeightBox.Value, 1.0, 2.2);
+            double computedLh = Math.Round(size * mult, 2);
+
+            string resolvedKhmer = FontFallbackManager.ResolveKhmerFont(khmerFont);
+            string composite = string.Equals(uiFont, resolvedKhmer, StringComparison.OrdinalIgnoreCase)
+                ? $"{uiFont}, Segoe UI"
+                : $"{uiFont}, {resolvedKhmer}, Segoe UI";
+
+            var liveFont = new FontFamily(composite);
+            FontFamily = liveFont;
+            TypographyPreviewText.FontFamily = liveFont;
+            TypographyPreviewText.FontSize = size;
+            TypographyPreviewText.LineHeight = computedLh;
+            TypographySummaryText.Text = $"UI: {uiFont} • Khmer: {khmerFont} • Size: {size:0.#} • Line Height: {mult:0.##} ({computedLh:0.##}px)";
+
+            KhmerFontSupportInfo info = FontFallbackManager.CheckKhmerSupport(khmerFont);
+            KhmerSupportInfoBar.Severity = info.IsFullKhmerSupport
+                ? InfoBarSeverity.Success
+                : InfoBarSeverity.Warning;
+            KhmerSupportInfoBar.Message = info.Summary;
+            KhmerSupportInfoBar.IsOpen = true;
         }
         catch (Exception ex)
         {
@@ -370,21 +426,14 @@ public sealed partial class SettingsDialog : ContentDialog
     public void ApplyToOptions()
     {
         _options.Language = LanguageCombo.SelectedIndex == 1 ? AppLanguage.English : AppLanguage.Khmer;
+        _options.ShowShortcutHintsBar = ShowHintsBarToggle.IsOn;
 
-        _options.AppTheme = AppThemeCombo.SelectedIndex switch
-        {
-            1 => AppThemeMode.Dark,
-            2 => AppThemeMode.Light,
-            _ => AppThemeMode.System
-        };
+        _options.AppTheme = GetSelectedAppTheme();
 
         if (ThemeCombo.SelectedItem is string themeName)
         {
             var theme = ThemePalette.BuiltInThemes.FirstOrDefault(t => t.Name == themeName);
-            if (theme is not null)
-            {
-                _options.Theme = theme;
-            }
+            if (theme is not null) _options.Theme = theme;
         }
 
         if (UiFontCombo.SelectedItem is string uiFont)
@@ -404,12 +453,12 @@ public sealed partial class SettingsDialog : ContentDialog
 
         if (!double.IsNaN(FontSizeBox.Value))
         {
-            _options.FontSize = (float)Math.Clamp(FontSizeBox.Value, 10, 32);
+            _options.FontSize = (float)Math.Clamp(FontSizeBox.Value, 8, 24);
         }
 
         if (!double.IsNaN(LineHeightBox.Value))
         {
-            _options.LineHeightMultiplier = (float)Math.Clamp(LineHeightBox.Value, 1.1, 2.0);
+            _options.LineHeightMultiplier = (float)Math.Clamp(LineHeightBox.Value, 1.0, 2.2);
         }
 
         if (CursorStyleCombo.SelectedItem is string cursorName && Enum.TryParse<CursorStyle>(cursorName, out var style))

@@ -90,6 +90,43 @@ public sealed class UninoDocument
         return 1;
     }
 
+    public static int GetVisualWidth(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return 0;
+        }
+
+        int width = 0;
+        foreach (string cluster in UnicodeHelper.SplitIntoClusters(text))
+        {
+            width += GetClusterWidth(cluster);
+        }
+        return width;
+    }
+
+    public static string ClipToVisualWidth(string text, int maxWidth)
+    {
+        if (string.IsNullOrEmpty(text) || maxWidth <= 0)
+        {
+            return string.Empty;
+        }
+
+        var sb = new StringBuilder(text.Length);
+        int used = 0;
+        foreach (string cluster in UnicodeHelper.SplitIntoClusters(text))
+        {
+            int w = GetClusterWidth(cluster);
+            if (used + w > maxWidth)
+            {
+                break;
+            }
+            sb.Append(cluster);
+            used += w;
+        }
+        return sb.ToString();
+    }
+
     public void InsertText(string text)
     {
         if (string.IsNullOrEmpty(text))

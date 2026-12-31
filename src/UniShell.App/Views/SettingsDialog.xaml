@@ -3,174 +3,287 @@
     x:Class="UniShell.App.Views.SettingsDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    CornerRadius="16"
-    FontSize="11"
+    CornerRadius="8"
     PrimaryButtonText="អនុវត្ត"
     CloseButtonText="បោះបង់"
     DefaultButton="Primary">
 
     <ContentDialog.Resources>
-        <x:Double x:Key="ContentDialogMaxWidth">780</x:Double>
-        <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
-        <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
-        <x:Double x:Key="ControlContentThemeFontSize">11</x:Double>
-        <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
-        <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+        <x:Double x:Key="ContentDialogMaxWidth">640</x:Double>
     </ContentDialog.Resources>
 
-    <ContentDialog.Title>
-        <Grid HorizontalAlignment="Stretch" MinWidth="680" Margin="0,0,0,2">
+    <Grid RowSpacing="12" MinWidth="540" MaxHeight="560">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Universal Unifus Modal Header -->
+        <Grid Grid.Row="0" HorizontalAlignment="Stretch">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border Width="26" Height="26" CornerRadius="7"
-                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                    Margin="0,0,10,0" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xE713;" FontSize="13"
-                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-            </Border>
-            <TextBlock x:Name="DialogTitleText"
-                       Grid.Column="1"
-                       Text="ការកំណត់ UniShell"
-                       FontSize="15"
-                       FontWeight="SemiBold"
-                       VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE713;" FontSize="15" AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock x:Name="DialogTitleText"
+                           Text="ការកំណត់ UniShell"
+                           Style="{StaticResource AppDialogTitleStyle}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
             <Button x:Name="ModalCloseButton"
-                    Grid.Column="2"
-                    Click="ModalCloseButton_Click"
-                    Width="28" Height="28"
-                    CornerRadius="14"
-                    Padding="0"
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
                     Background="Transparent"
                     BorderThickness="0"
-                    ToolTipService.ToolTip="បិទ (Close)">
-                <FontIcon Glyph="&#xE8BB;" FontSize="11" />
+                    CornerRadius="6"
+                    Padding="8,6"
+                    Click="ModalCloseButton_Click"
+                    AutomationProperties.AutomationId="ModalCloseButton"
+                    AutomationProperties.Name="Close dialog">
+                <FontIcon Glyph="&#xE8BB;" FontSize="12" />
             </Button>
         </Grid>
-    </ContentDialog.Title>
 
-    <NavigationView x:Name="SidebarNav"
-                    Width="696"
-                    Height="460"
-                    FontSize="11"
-                    PaneDisplayMode="Left"
-                    IsBackButtonVisible="Collapsed"
-                    IsSettingsVisible="False"
-                    IsPaneToggleButtonVisible="False"
-                    OpenPaneLength="176"
-                    SelectionChanged="SidebarNav_SelectionChanged">
+        <!-- Row 1: Native WinUI 3 SelectorBar -->
+        <SelectorBar x:Name="SettingsSelectorBar"
+                     Grid.Row="1"
+                     SelectionChanged="SettingsSelectorBar_SelectionChanged"
+                     AutomationProperties.AutomationId="SettingsSelectorBar">
+            <SelectorBarItem x:Name="TabAppearance" Tag="appearance" IsSelected="True" Text="រូបរាង">
+                <SelectorBarItem.Icon>
+                    <FontIcon Glyph="&#xE790;" />
+                </SelectorBarItem.Icon>
+            </SelectorBarItem>
+            <SelectorBarItem x:Name="TabCliTools" Tag="clitools" Text="CLI Tools">
+                <SelectorBarItem.Icon>
+                    <FontIcon Glyph="&#xE756;" />
+                </SelectorBarItem.Icon>
+            </SelectorBarItem>
+            <SelectorBarItem x:Name="TabOhMyPosh" Tag="ohmyposh" Text="Oh My Posh">
+                <SelectorBarItem.Icon>
+                    <FontIcon Glyph="&#xE771;" />
+                </SelectorBarItem.Icon>
+            </SelectorBarItem>
+            <SelectorBarItem x:Name="TabUnino" Tag="unino" Text="UniNo">
+                <SelectorBarItem.Icon>
+                    <FontIcon Glyph="&#xE70F;" />
+                </SelectorBarItem.Icon>
+            </SelectorBarItem>
+            <SelectorBarItem x:Name="TabAbout" Tag="about" Text="អំពីកម្មវិធី">
+                <SelectorBarItem.Icon>
+                    <FontIcon Glyph="&#xE946;" />
+                </SelectorBarItem.Icon>
+            </SelectorBarItem>
+        </SelectorBar>
 
-        <NavigationView.MenuItems>
-            <NavigationViewItem x:Name="NavAppearanceItem" Tag="appearance">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE790;" FontSize="13" />
-                </NavigationViewItem.Icon>
-                <NavigationViewItem.Content>
-                    <TextBlock x:Name="NavAppearanceText" Text="រូបរាង" FontSize="11" />
-                </NavigationViewItem.Content>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavFontsItem" Tag="fonts">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE8D2;" FontSize="13" />
-                </NavigationViewItem.Icon>
-                <NavigationViewItem.Content>
-                    <TextBlock x:Name="NavFontsText" Text="ពុម្ពអក្សរ និងខ្មែរ" FontSize="11" />
-                </NavigationViewItem.Content>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavOhMyPoshItem" Tag="ohmyposh">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE756;" FontSize="13" />
-                </NavigationViewItem.Icon>
-                <NavigationViewItem.Content>
-                    <TextBlock x:Name="NavOhMyPoshText" Text="Oh My Posh" FontSize="11" />
-                </NavigationViewItem.Content>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavUninoItem" Tag="unino">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE70F;" FontSize="13" />
-                </NavigationViewItem.Icon>
-                <NavigationViewItem.Content>
-                    <TextBlock x:Name="NavUninoText" Text="កម្មវិធី UniNo" FontSize="11" />
-                </NavigationViewItem.Content>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavAboutItem" Tag="about">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE946;" FontSize="13" />
-                </NavigationViewItem.Icon>
-                <NavigationViewItem.Content>
-                    <TextBlock x:Name="NavAboutText" Text="អំពីកម្មវិធី" FontSize="11" />
-                </NavigationViewItem.Content>
-            </NavigationViewItem>
-        </NavigationView.MenuItems>
-
-        <NavigationView.PaneFooter>
-            <Button x:Name="SidebarLanguageButton"
-                    HorizontalAlignment="Stretch"
-                    CornerRadius="8"
-                    Margin="8,4,8,8"
-                    Padding="8,5"
-                    Click="SidebarLanguageButton_Click">
-                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                    <FontIcon Glyph="&#xF2B7;" FontSize="12" />
-                    <TextBlock x:Name="SidebarLanguageText" Text="ភាសា៖ ខ្មែរ" FontSize="11" FontWeight="SemiBold" />
-                </StackPanel>
-            </Button>
-        </NavigationView.PaneFooter>
-
-        <!-- Right Settings Content Area -->
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,6,14,10">
+        <!-- Row 2: Scrollable Section Content -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
             <Grid>
 
-                <!-- Section 1: Appearance -->
+                <!-- Section 1: Appearance & Live Typography -->
                 <StackPanel x:Name="AppearanceSection" Spacing="6" Visibility="Visible">
-                    <TextBlock x:Name="SectionAppearanceHeader"
-                               Text="រូបរាង និងពណ៌"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Margin="2,0,0,4" />
 
-                    <!-- App Language SettingsCard -->
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <Grid ColumnSpacing="10">
+                    <!-- Language Row -->
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
+                        <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="&#xF2B7;" FontSize="14" VerticalAlignment="Center"
-                                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                                <TextBlock x:Name="LanguageRowTitle" Text="ភាសាកម្មវិធី (Language)" FontSize="11" FontWeight="SemiBold" />
-                                <TextBlock x:Name="LanguageRowSubtitle" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <FontIcon Glyph="&#xF2B7;" FontSize="15" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="LanguageRowTitle" Text="ភាសាកម្មវិធី (Language)" FontWeight="SemiBold" />
+                                <TextBlock x:Name="LanguageRowSubtitle" Style="{StaticResource AppCaptionStyle}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <ComboBox x:Name="LanguageCombo" Grid.Column="2" Width="156" FontSize="11" CornerRadius="7" VerticalAlignment="Center"
+                            <ComboBox x:Name="LanguageCombo" Grid.Column="2" MinWidth="170" VerticalAlignment="Center"
                                       SelectionChanged="LanguageCombo_SelectionChanged" />
                         </Grid>
                     </Border>
 
-                    <!-- WinUI 3 App Theme SettingsCard -->
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <Grid ColumnSpacing="10">
+                    <!-- WinUI 3 App Theme Row -->
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
+                        <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="&#xE793;" FontSize="14" VerticalAlignment="Center"
-                                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                                <TextBlock x:Name="AppThemeRowTitle" Text="ផ្ទៃកម្មវិធី (WinUI 3)" FontSize="11" FontWeight="SemiBold" />
-                                <TextBlock x:Name="AppThemeRowSubtitle" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <FontIcon Glyph="&#xE793;" FontSize="15" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="AppThemeRowTitle" Text="ផ្ទៃកម្មវិធី (WinUI 3)" FontWeight="SemiBold" />
+                                <TextBlock x:Name="AppThemeRowSubtitle" Style="{StaticResource AppCaptionStyle}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <ComboBox x:Name="AppThemeCombo" Grid.Column="2" Width="156" FontSize="11" CornerRadius="7" VerticalAlignment="Center"
+                            <ComboBox x:Name="AppThemeCombo" Grid.Column="2" MinWidth="170" VerticalAlignment="Center"
                                       SelectionChanged="AppThemeCombo_SelectionChanged" />
                         </Grid>
                     </Border>
 
-                    <!-- Terminal Color Theme + Swatch Preview Card -->
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
+                    <!-- Terminal Color Theme + Borderless Inline Swatch Preview -->
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE790;" FontSize="15" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock x:Name="TerminalThemeRowTitle" Text="ពណ៌ Terminal និង UniNo" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="TerminalThemeRowSubtitle" Style="{StaticResource AppCaptionStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ComboBox x:Name="ThemeCombo" Grid.Column="2" MinWidth="170" VerticalAlignment="Center"
+                                          SelectionChanged="ThemeCombo_SelectionChanged" />
+                            </Grid>
+
+                            <Grid x:Name="ThemePreviewStrip" CornerRadius="6" Padding="10,8">
+                                <StackPanel Spacing="6">
+                                    <TextBlock x:Name="ThemePreviewPrompt"
+                                               Text="PS UniShell&gt; unino សួស្តីកម្ពុជា.txt"
+                                               Style="{StaticResource AppMonoStyle}" />
+                                    <StackPanel x:Name="ThemeSwatchStrip" Orientation="Horizontal" Spacing="6" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Cursor Style Row -->
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE8B0;" FontSize="15" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="CursorStyleRowTitle" Text="រូបរាងទស្សន៍ទ្រនិច" FontWeight="SemiBold" />
+                                <TextBlock x:Name="CursorStyleRowSubtitle" Style="{StaticResource AppCaptionStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ComboBox x:Name="CursorStyleCombo" Grid.Column="2" MinWidth="170" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Show Shortcut Hints Bar Toggle Row -->
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE765;" FontSize="15" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock x:Name="ShowHintsBarTitleText" Text="បង្ហាញរបារជំនួយផ្លូវកាត់ខាងក្រោម" FontWeight="SemiBold" />
+                                <TextBlock x:Name="ShowHintsBarSubtitleText" Style="{StaticResource AppCaptionStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="ShowHintsBarToggle"
+                                          Grid.Column="2"
+                                          OnContent=""
+                                          OffContent=""
+                                          MinWidth="0"
+                                          VerticalAlignment="Center"
+                                          AutomationProperties.AutomationId="ShowHintsBarToggle" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Typography & Live Preview Section (Unifus Pattern) -->
+                    <TextBlock x:Name="TypographySectionHeader"
+                               Text="ពុម្ពអក្សរ និងទំហំអក្សរ"
+                               Style="{StaticResource AppSectionTitleStyle}"
+                               Margin="2,8,0,2" />
+
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="10" RowSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <ComboBox x:Name="UiFontCombo"
+                                          Header="UI &amp; Hints Font"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="TypographyControl_Changed" />
+
+                                <ComboBox x:Name="PrimaryFontCombo"
+                                          Grid.Column="1"
+                                          Header="Terminal Mono Font"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="TypographyControl_Changed" />
+
+                                <ComboBox x:Name="KhmerFontCombo"
+                                          Grid.Row="1"
+                                          Grid.ColumnSpan="2"
+                                          Header="Khmer Font (OpenType Shaping)"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="TypographyControl_Changed" />
+
+                                <NumberBox x:Name="FontSizeBox"
+                                           Grid.Row="2"
+                                           Header="Font Size (px)"
+                                           Value="11"
+                                           Minimum="8"
+                                           Maximum="24"
+                                           SmallChange="1"
+                                           SpinButtonPlacementMode="Compact"
+                                           ValueChanged="TypographyNumber_ValueChanged" />
+
+                                <NumberBox x:Name="LineHeightBox"
+                                           Grid.Row="2"
+                                           Grid.Column="1"
+                                           Header="Line Height"
+                                           Value="1.25"
+                                           Minimum="1.0"
+                                           Maximum="2.2"
+                                           SmallChange="0.05"
+                                           SpinButtonPlacementMode="Compact"
+                                           ValueChanged="TypographyNumber_ValueChanged" />
+                            </Grid>
+
+                            <InfoBar x:Name="KhmerSupportInfoBar"
+                                     IsOpen="True"
+                                     IsClosable="False"
+                                     Severity="Success" />
+
+                            <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                            <!-- Borderless Live Typography Preview -->
+                            <Grid Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="6" Padding="10,8">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Name="TypographyPreviewText"
+                                               Text="សួស្តីកម្ពុជា! UniShell — ស្ត្រី ប្រាជ្ញា ០១២៣៤៥៦៧៨៩"
+                                               TextWrapping="Wrap"
+                                               LineStackingStrategy="MaxHeight" />
+                                    <TextBlock x:Name="TypographySummaryText"
+                                               Style="{StaticResource AppCaptionStyle}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Button x:Name="ResetTypographyButton"
+                                    Click="ResetTypographyButton_Click"
+                                    HorizontalAlignment="Left"
+                                    Padding="10,5">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE777;" FontSize="12" AutomationProperties.AccessibilityView="Raw" />
+                                    <TextBlock x:Name="ResetTypographyText" Text="កំណត់លំនាំដើមវិញ" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- AI Clipboard Media (Snipping Tool) Row -->
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
                         <StackPanel Spacing="8">
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions>
@@ -178,91 +291,35 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE790;" FontSize="14" VerticalAlignment="Center"
-                                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                                    <TextBlock x:Name="TerminalThemeRowTitle" Text="ពណ៌ Terminal និង UniNo" FontSize="11" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="TerminalThemeRowSubtitle" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                <FontIcon Glyph="&#xE722;" FontSize="15" VerticalAlignment="Top" Margin="0,2,0,0" AutomationProperties.AccessibilityView="Raw" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock x:Name="ClipboardMediaTitleText" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="ClipboardMediaDescText" Style="{StaticResource AppCaptionStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <ComboBox x:Name="ThemeCombo" Grid.Column="2" Width="156" FontSize="11" CornerRadius="7" VerticalAlignment="Center"
-                                          SelectionChanged="ThemeCombo_SelectionChanged" />
-                            </Grid>
-
-                            <Border x:Name="ThemePreviewCard"
-                                    CornerRadius="7"
-                                    Padding="10,7"
-                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                    BorderThickness="1">
-                                <StackPanel Spacing="6">
-                                    <TextBlock x:Name="ThemePreviewPrompt"
-                                               Text="PS UniShell&gt; unino សួស្តីកម្ពុជា.txt"
-                                               FontFamily="Consolas"
-                                               FontSize="11" />
-                                    <StackPanel x:Name="ThemeSwatchStrip" Orientation="Horizontal" Spacing="5" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Cursor Style SettingsCard -->
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="&#xE8B0;" FontSize="14" VerticalAlignment="Center"
-                                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                                <TextBlock x:Name="CursorStyleRowTitle" Text="រូបរាងទស្សន៍ទ្រនិច" FontSize="11" FontWeight="SemiBold" />
-                                <TextBlock x:Name="CursorStyleRowSubtitle" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <ComboBox x:Name="CursorStyleCombo" Grid.Column="2" Width="156" FontSize="11" CornerRadius="7" VerticalAlignment="Center" />
-                        </Grid>
-                    </Border>
-
-                    <!-- AI Clipboard Media (Snipping Tool) SettingsCard -->
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <StackPanel Spacing="6">
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE722;" FontSize="14" VerticalAlignment="Top" Margin="0,2,0,0"
-                                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                <StackPanel Grid.Column="1" Spacing="1">
-                                    <TextBlock x:Name="ClipboardMediaTitleText" FontSize="11" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="ClipboardMediaDescText" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <Border Grid.Column="2" CornerRadius="6" Padding="7,2" VerticalAlignment="Top"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <Border Grid.Column="2" Style="{StaticResource AppBadgeStyle}" VerticalAlignment="Top">
                                     <TextBlock x:Name="ClipboardMediaCountText"
-                                               FontSize="10.5"
+                                               Style="{StaticResource AppCaptionStyle}"
                                                FontWeight="SemiBold"
                                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                 </Border>
                             </Grid>
 
                             <TextBlock x:Name="ClipboardMediaPathText"
-                                       FontFamily="Consolas"
-                                       FontSize="10.5"
+                                       Style="{StaticResource AppMonoStyle}"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        TextTrimming="CharacterEllipsis" />
 
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Button x:Name="OpenClipsFolderButton" CornerRadius="7" Click="OpenClipsFolderButton_Click" Padding="9,4">
-                                    <StackPanel Orientation="Horizontal" Spacing="5">
-                                        <FontIcon Glyph="&#xE8B7;" FontSize="11" />
-                                        <TextBlock x:Name="OpenClipsFolderText" FontSize="11" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="OpenClipsFolderButton" Click="OpenClipsFolderButton_Click" Padding="10,5">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE8B7;" FontSize="12" AutomationProperties.AccessibilityView="Raw" />
+                                        <TextBlock x:Name="OpenClipsFolderText" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="ClearClipsButton" CornerRadius="7" Click="ClearClipsButton_Click" Padding="9,4">
-                                    <StackPanel Orientation="Horizontal" Spacing="5">
-                                        <FontIcon Glyph="&#xE74D;" FontSize="11" />
-                                        <TextBlock x:Name="ClearClipsText" FontSize="11" />
+                                <Button x:Name="ClearClipsButton" Click="ClearClipsButton_Click" Padding="10,5">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE74D;" FontSize="12" AutomationProperties.AccessibilityView="Raw" />
+                                        <TextBlock x:Name="ClearClipsText" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -275,126 +332,28 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Section 2: Fonts & Khmer -->
-                <StackPanel x:Name="FontsSection" Spacing="6" Visibility="Collapsed">
-                    <TextBlock x:Name="SectionFontsHeader"
-                               Text="ពុម្ពអក្សរ និងភាសាខ្មែរ"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Margin="2,0,0,4" />
-
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="&#xE8E9;" FontSize="14" VerticalAlignment="Center"
-                                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                                <TextBlock x:Name="UiFontRowTitle" FontSize="11" FontWeight="SemiBold" />
-                                <TextBlock x:Name="UiFontRowSubtitle" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <ComboBox x:Name="UiFontCombo" Grid.Column="2" Width="178" FontSize="11" CornerRadius="7" VerticalAlignment="Center"
-                                      SelectionChanged="UiFontCombo_SelectionChanged" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="&#xE8D2;" FontSize="14" VerticalAlignment="Center"
-                                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                                <TextBlock x:Name="PrimaryFontRowTitle" FontSize="11" FontWeight="SemiBold" />
-                                <TextBlock x:Name="PrimaryFontRowSubtitle" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <ComboBox x:Name="PrimaryFontCombo" Grid.Column="2" Width="178" FontSize="11" CornerRadius="7" VerticalAlignment="Center" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="&#xE8C1;" FontSize="14" VerticalAlignment="Center"
-                                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                                <TextBlock x:Name="KhmerFontRowTitle" FontSize="11" FontWeight="SemiBold" />
-                                <TextBlock x:Name="KhmerFontRowSubtitle" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <ComboBox x:Name="KhmerFontCombo" Grid.Column="2" Width="178" FontSize="11" CornerRadius="7" VerticalAlignment="Center"
-                                      SelectionChanged="KhmerFontCombo_SelectionChanged" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <NumberBox x:Name="FontSizeBox" FontSize="11" Header="ទំហំអក្សរ (px)" Minimum="10" Maximum="32" SpinButtonPlacementMode="Inline" />
-                            <NumberBox x:Name="LineHeightBox" Grid.Column="1" FontSize="11" Header="កម្ពស់បន្ទាត់ (ខ្មែរ)" Minimum="1.1" Maximum="2.0" SmallChange="0.05" SpinButtonPlacementMode="Inline" />
-                        </Grid>
-                    </Border>
-
-                    <InfoBar x:Name="KhmerSupportInfoBar"
-                             IsOpen="True"
-                             IsClosable="False"
-                             Severity="Success" />
-
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <StackPanel Spacing="4">
-                            <TextBlock x:Name="KhmerPreviewHeaderText" Text="ការផ្ទៀងផ្ទាត់ និងមើលពុម្ពអក្សរខ្មែរ" FontSize="10.5" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock x:Name="KhmerPreviewText"
-                                       Text="សួស្តីកម្ពុជា! ខ្ញុំស្រឡាញ់ភាសាខ្មែរ — ស្ត្រី ប្រាជ្ញា ០១២៣៤៥៦៧៨៩"
-                                       TextWrapping="Wrap"
-                                       FontSize="13"
-                                       LineHeight="22" />
-                        </StackPanel>
-                    </Border>
+                <!-- Section 2: Khmer-Ready CLI & AI Tools Hub -->
+                <StackPanel x:Name="CliToolsSection" Spacing="8" Visibility="Collapsed">
+                    <TextBlock x:Name="CliToolsDescText" Style="{StaticResource AppSubtitleStyle}" />
+                    <StackPanel x:Name="CliToolsListPanel" Spacing="6" />
                 </StackPanel>
 
                 <!-- Section 3: Oh My Posh Themes -->
                 <StackPanel x:Name="OhMyPoshSection" Spacing="8" Visibility="Collapsed">
-                    <TextBlock x:Name="SectionOmpHeader"
-                               Text="ពណ៌ Prompt របស់ Oh My Posh"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Margin="2,0,0,0" />
-                    <TextBlock x:Name="OhMyPoshProfilePathText"
-                               FontSize="10.5"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="OhMyPoshProfilePathText" Style="{StaticResource AppCaptionStyle}" TextWrapping="Wrap" />
 
                     <TextBox x:Name="OhMyPoshSearchBox"
-                             FontSize="11"
-                             CornerRadius="7"
                              PlaceholderText="ស្វែងរក Theme ជាង ១២៥..."
                              TextChanged="OhMyPoshSearchBox_TextChanged" />
 
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}" Padding="4">
-                        <ListView x:Name="OhMyPoshThemeList"
-                                  Height="210"
-                                  FontSize="11"
-                                  SelectionMode="Single"
-                                  DisplayMemberPath="DisplayName" />
-                    </Border>
+                    <ListView x:Name="OhMyPoshThemeList"
+                              Height="240"
+                              SelectionMode="Single"
+                              DisplayMemberPath="DisplayName" />
 
                     <Button x:Name="ApplyOhMyPoshButton"
-                            FontSize="11"
-                            CornerRadius="7"
                             Content="រក្សាទុកក្នុង PowerShell Profile"
-                            Style="{ThemeResource AccentButtonStyle}"
+                            Style="{StaticResource AccentButtonStyle}"
                             Click="ApplyOhMyPoshButton_Click" />
 
                     <InfoBar x:Name="OhMyPoshInfoBar"
@@ -403,69 +362,55 @@
                              Severity="Success" />
                 </StackPanel>
 
-                <!-- Section 4: UniNo Editor -->
+                <!-- Section 3: UniNo Editor -->
                 <StackPanel x:Name="UninoSection" Spacing="8" Visibility="Collapsed">
-                    <TextBlock x:Name="SectionUninoHeader"
-                               Text="UniNo — កម្មវិធីកែអត្ថបទភាសាខ្មែរ"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Margin="2,0,0,0" />
-                    <TextBlock x:Name="SectionUninoDescText"
-                               FontSize="11"
-                               TextWrapping="Wrap"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="SectionUninoDescText" Style="{StaticResource AppSubtitleStyle}" />
 
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="UninoHowToLaunchHeader" Text="របៀបបើកប្រើ" FontSize="11" FontWeight="SemiBold" />
-                            <TextBlock x:Name="UninoLaunchLine1Text" FontSize="11" />
-                            <TextBlock x:Name="UninoLaunchLine2Text" FontFamily="Consolas" FontSize="11" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock x:Name="UninoHowToLaunchHeader" Text="របៀបបើកប្រើ" FontWeight="SemiBold" />
+                            <TextBlock x:Name="UninoLaunchLine1Text" />
+                            <TextBlock x:Name="UninoLaunchLine2Text" Style="{StaticResource AppMonoStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
                         <StackPanel Spacing="4">
-                            <TextBlock x:Name="UninoShortcutsHeaderText" Text="ផ្លូវកាត់ក្នុង UniNo" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,2" />
-                            <TextBlock Text="Ctrl + O   Write Out (Save As UTF-8)" FontFamily="Consolas" FontSize="11" />
-                            <TextBlock Text="Ctrl + S   Quick Save" FontFamily="Consolas" FontSize="11" />
-                            <TextBlock Text="Ctrl + X   Exit (Save prompt)" FontFamily="Consolas" FontSize="11" />
-                            <TextBlock Text="Ctrl + W   Search (Khmer &amp; English)" FontFamily="Consolas" FontSize="11" />
-                            <TextBlock Text="Ctrl + K / U   Cut Line / Paste Line" FontFamily="Consolas" FontSize="11" />
-                            <TextBlock Text="Alt + U / E    Undo / Redo" FontFamily="Consolas" FontSize="11" />
+                            <TextBlock x:Name="UninoShortcutsHeaderText" Text="ផ្លូវកាត់ក្នុង UniNo" FontWeight="SemiBold" Margin="0,0,0,2" />
+                            <TextBlock Text="Ctrl + O   Write Out (Save As UTF-8)" Style="{StaticResource AppMonoStyle}" />
+                            <TextBlock Text="Ctrl + S   Quick Save" Style="{StaticResource AppMonoStyle}" />
+                            <TextBlock Text="Ctrl + X   Exit (Save prompt)" Style="{StaticResource AppMonoStyle}" />
+                            <TextBlock Text="Ctrl + W   Search (Khmer &amp; English)" Style="{StaticResource AppMonoStyle}" />
+                            <TextBlock Text="Ctrl + K / U   Cut Line / Paste Line" Style="{StaticResource AppMonoStyle}" />
+                            <TextBlock Text="Alt + U / E    Undo / Redo" Style="{StaticResource AppMonoStyle}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
-                <!-- Section 5: About -->
+                <!-- Section 4: About -->
                 <StackPanel x:Name="AboutSection" Spacing="8" Visibility="Collapsed">
-                    <TextBlock x:Name="SectionAboutHeader"
-                               Text="អំពី UniShell"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Margin="2,0,0,0" />
-
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
-                        <StackPanel Spacing="6">
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
+                        <StackPanel Spacing="8">
                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                <Image Source="ms-appx:///Assets/UniShell.png" Width="28" Height="28" />
+                                <Image Source="Assets/UniShell.png" Width="28" Height="28" AutomationProperties.AccessibilityView="Raw" />
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="AboutSubtitleText" FontSize="11.5" FontWeight="SemiBold" />
-                                    <TextBlock Text="Windows 11 Fluent Design • WinUI 3 • ConPTY" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock x:Name="AboutSubtitleText" FontWeight="SemiBold" />
+                                    <TextBlock Text="Windows 11 Fluent Design • WinUI 3 • ConPTY" Style="{StaticResource AppCaptionStyle}" />
                                 </StackPanel>
                             </StackPanel>
-                            <TextBlock x:Name="AboutDescText" FontSize="11" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="AboutDescText" Style="{StaticResource AppSubtitleStyle}" />
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource UniShellSettingsCardStyle}">
+                    <Border Style="{StaticResource AppSettingsRowStyle}">
                         <StackPanel Spacing="2">
-                            <TextBlock x:Name="CopyrightLine1Text" FontSize="11" FontWeight="SemiBold" />
-                            <TextBlock x:Name="CopyrightLine2Text" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="CopyrightLine1Text" FontWeight="SemiBold" />
+                            <TextBlock x:Name="CopyrightLine2Text" Style="{StaticResource AppCaptionStyle}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
             </Grid>
         </ScrollViewer>
-    </NavigationView>
+    </Grid>
 </ContentDialog>
